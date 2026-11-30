@@ -1,0 +1,150 @@
+/* Mobile-first: the base styles are the phone layout; wider screens only add columns. */
+.page {
+  display: grid;
+  gap: 1rem;
+  max-width: 64rem;
+}
+
+.header {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.filter {
+  max-width: 100%;
+}
+
+.summary {
+  margin: 0;
+  color: var(--muted);
+}
+
+.cards {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards.busy {
+  opacity: 0.6;
+}
+
+.card {
+  position: relative; /* anchors the stretched link below */
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--petrol);
+  border-radius: var(--radius);
+}
+
+.card:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.code {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+/* The whole card is one big tap target (min 44px high by construction). */
+.open {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.facts {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.5rem;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.state {
+  padding: 1.5rem 1rem;
+  color: var(--muted);
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+
+.state p {
+  margin: 0 0 0.75rem;
+}
+
+.retry {
+  margin-left: 0.75rem;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pager span {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .header {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+
+  .filter {
+    min-width: 14rem;
+  }
+
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    gap: 1rem;
+  }
+}

@@ -42,10 +42,11 @@ a.active {
   .sidebar {
     transform: translateX(-100%);
     transition: transform 0.15s ease-out;
-    box-shadow: 4px 0 16px rgb(0 0 0 / 18%);
   }
 
   .sidebar.open {
     transform: none;
+    /* Only while open: a shadow on the hidden panel would leak onto the screen edge. */
+    box-shadow: 4px 0 16px rgb(0 0 0 / 18%);
   }
 }

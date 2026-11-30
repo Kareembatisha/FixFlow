@@ -5,7 +5,7 @@ import { LoginResponse } from '../app/core/models/auth.model';
 import { User, UserRole } from '../app/core/models/user.model';
 import { AuthService } from '../app/core/services/auth.service';
 
-export const API = 'http://localhost:3000';
+export const API = 'http://localhost:3000/api';
 
 function base64Url(value: object): string {
   return btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');

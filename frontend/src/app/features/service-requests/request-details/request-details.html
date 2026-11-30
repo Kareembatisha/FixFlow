@@ -71,6 +71,10 @@
         <dd>{{ order.technician?.fullName ?? 'Not available' }}</dd>
         <dt>Appointment</dt>
         <dd>{{ order.scheduledAt ? formatDate(order.scheduledAt, true) : 'Not scheduled' }}</dd>
+        @if (isStaff()) {
+          <dt>Job</dt>
+          <dd><a [routerLink]="['/work-orders', order.id]">Open job details</a></dd>
+        }
       }
       @if (r.status === 'cancelled' && r.cancelReason) {
         <dt>Cancellation reason</dt>

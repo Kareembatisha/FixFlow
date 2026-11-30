@@ -251,3 +251,11 @@ a {
   justify-content: flex-end;
   gap: 0.75rem;
 }
+
+/* On a phone the dialog buttons stack at full width: easy to hit with a thumb. */
+@media (max-width: 480px) {
+  .modal-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+

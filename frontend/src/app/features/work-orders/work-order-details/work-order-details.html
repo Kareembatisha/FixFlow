@@ -1,0 +1,194 @@
+<section class="page" aria-labelledby="job-title">
+  <a class="back" [routerLink]="listPath()">&larr; {{ backLabel() }}</a>
+
+  @if (loading()) {
+    <h1 id="job-title">Job details</h1>
+    <p class="state" role="status">Loading job…</p>
+  } @else if (notFound()) {
+    <h1 id="job-title">Job not found</h1>
+    <p class="state">This job doesn't exist, or it isn't assigned to you.</p>
+  } @else if (error(); as err) {
+    <h1 id="job-title">Job details</h1>
+    <div class="alert alert-error" role="alert">
+      {{ err.message }}
+      <button type="button" class="btn btn-outline retry" (click)="retry()">Try again</button>
+    </div>
+  } @else if (workOrder(); as job) {
+    @let req = request();
+    <header class="header">
+      <h1 id="job-title">{{ req?.code }}</h1>
+      <app-status-badge [status]="req?.status" />
+    </header>
+
+    @if (canStart()) {
+      <div class="start card">
+        <p>This job is assigned to you. Start it when you arrive to begin adding notes.</p>
+        <button type="button" class="btn btn-primary" [disabled]="starting()" (click)="start()">
+          {{ starting() ? 'Starting…' : 'Start job' }}
+        </button>
+      </div>
+    }
+
+    @if (req) {
+      <section class="card" aria-labelledby="info-title">
+        <h2 id="info-title">{{ req.title }}</h2>
+        <dl class="facts">
+          <div>
+            <dt>Type</dt>
+            <dd>{{ req.serviceType?.name ?? 'Not available' }}</dd>
+          </div>
+          <div>
+            <dt>Priority</dt>
+            <dd>{{ priorityLabel(req.priority) }}</dd>
+          </div>
+          <div>
+            <dt>Appointment</dt>
+            <dd>{{ job.scheduledAt ? formatDate(job.scheduledAt, true) : 'Not scheduled' }}</dd>
+          </div>
+          <div>
+            <dt>Address</dt>
+            <dd>{{ req.address }}</dd>
+          </div>
+          <div>
+            <dt>Contact</dt>
+            <dd>
+              <a class="tel" [href]="telHref(req.contactPhone)">{{ req.contactPhone }}</a>
+              @if (req.customer?.fullName; as customerName) {
+                <span class="muted"> &middot; {{ customerName }}</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Problem</dt>
+            <dd class="multiline">{{ req.description }}</dd>
+          </div>
+          @if (job.startedAt) {
+            <div>
+              <dt>Started</dt>
+              <dd>{{ formatDate(job.startedAt, true) }}</dd>
+            </div>
+          }
+          @if (!isTechnician() && job.technician) {
+            <div>
+              <dt>Technician</dt>
+              <dd>{{ job.technician.fullName }}</dd>
+            </div>
+          }
+        </dl>
+        @if (!isTechnician()) {
+          <a class="link" [routerLink]="['/requests', job.serviceRequestId]">View the request</a>
+        }
+      </section>
+    }
+
+    <section class="card" aria-labelledby="notes-title">
+      <h2 id="notes-title">Notes</h2>
+
+      @if (canWork()) {
+        <form (submit)="$event.preventDefault(); addNote()" class="note-form" novalidate>
+          @if (noteServerError(); as err) {
+            <div class="alert alert-error" role="alert">{{ err.message }}</div>
+          }
+          <div class="field">
+            <label for="note">Add a note</label>
+            <textarea
+              id="note"
+              #noteField
+              rows="3"
+              [formControl]="noteControl"
+              [attr.aria-invalid]="noteError() ? 'true' : null"
+              [attr.aria-describedby]="noteError() ? 'note-error' : null"
+            ></textarea>
+            @if (noteError(); as msg) {
+              <p class="field-error" id="note-error">{{ msg }}</p>
+            }
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="addingNote()">
+            {{ addingNote() ? 'Adding…' : 'Add note' }}
+          </button>
+        </form>
+        <p class="visually-hidden" role="status">{{ noteAnnouncement() }}</p>
+      } @else if (canStart()) {
+        <p class="muted">Start the job to add notes.</p>
+      }
+
+      @if (logs().length === 0) {
+        <p class="muted">No notes yet.</p>
+      } @else {
+        <ul class="logs">
+          @for (log of logs(); track log.id) {
+            <li class="log">
+              <p class="log-note">{{ log.note }}</p>
+              <p class="log-meta">
+                {{ log.author?.fullName ?? 'Unknown user' }} &middot;
+                <time [attr.datetime]="log.createdAt">{{ formatDate(log.createdAt, true) }}</time>
+              </p>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (canWork()) {
+      <section class="card" aria-labelledby="summary-title">
+        <h2 id="summary-title">Finish the job</h2>
+        <form (submit)="$event.preventDefault(); askToSubmit()" class="summary-form" novalidate>
+          <div class="field">
+            <label for="summary">Summary of the work</label>
+            <textarea
+              id="summary"
+              rows="4"
+              [formControl]="summaryControl"
+              [attr.aria-invalid]="summaryError() ? 'true' : null"
+              [attr.aria-describedby]="summaryError() ? 'summary-error' : 'summary-hint'"
+            ></textarea>
+            <p class="hint" id="summary-hint">Required. This is what the supervisor reviews.</p>
+            @if (summaryError(); as msg) {
+              <p class="field-error" id="summary-error">{{ msg }}</p>
+            }
+          </div>
+          <button type="submit" class="btn btn-primary">Submit for review</button>
+        </form>
+      </section>
+    } @else if (job.summary) {
+      <section class="card" aria-labelledby="summary-title">
+        <h2 id="summary-title">Summary</h2>
+        <p class="multiline">{{ job.summary }}</p>
+        @if (job.submittedAt) {
+          <p class="muted">Sent for review {{ formatDate(job.submittedAt, true) }}</p>
+        }
+      </section>
+    }
+
+    @if (confirmingSubmit()) {
+      <app-modal heading="Send for review?" [locked]="submitting()" (dismissed)="closeConfirm()">
+        <div class="modal-form">
+          <p class="lead">
+            {{ req?.code }} will go to a supervisor. You won't be able to add notes after sending.
+          </p>
+          @if (submitServerError(); as err) {
+            <div class="alert alert-error" role="alert">{{ err.message }}</div>
+          }
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="submitting()"
+              (click)="closeConfirm()"
+            >
+              Keep working
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="submitting()"
+              (click)="confirmSubmit()"
+            >
+              {{ submitting() ? 'Sending…' : 'Send for review' }}
+            </button>
+          </div>
+        </div>
+      </app-modal>
+    }
+  }
+</section>

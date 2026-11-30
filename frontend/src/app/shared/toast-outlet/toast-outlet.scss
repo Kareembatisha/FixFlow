@@ -20,7 +20,8 @@
   border-radius: var(--radius);
   box-shadow: 0 6px 20px rgba(20, 35, 43, 0.18);
   font-size: 0.9375rem;
-  pointer-events: auto;
+  /* Taps go through the message to whatever is underneath; only the close button is tappable. */
+  pointer-events: none;
 }
 
 .toast-success {
@@ -53,4 +54,15 @@ ul {
   border: 0;
   border-radius: var(--radius);
   cursor: pointer;
+  pointer-events: auto;
+}
+
+/* On a phone, notifications sit under the navbar so they never cover the buttons at the bottom. */
+@media (max-width: 640px) {
+  .toasts {
+    top: calc(var(--navbar-h) + 0.5rem);
+    right: 0.5rem;
+    bottom: auto;
+    width: calc(100vw - 1rem);
+  }
 }

@@ -1,0 +1,97 @@
+<section class="page" aria-labelledby="jobs-title">
+  <header class="header">
+    <h1 id="jobs-title">My jobs</h1>
+    <div class="field filter">
+      <label for="job-status">Show</label>
+      <select id="job-status" [formControl]="statusControl">
+        <option value="">All jobs</option>
+        @for (option of statusOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+  </header>
+
+  @if (error(); as err) {
+    <div class="alert alert-error" role="alert">
+      {{ err.message }}
+      <button type="button" class="btn btn-outline retry" (click)="retry()">Try again</button>
+    </div>
+  } @else if (!result()) {
+    <p class="state" role="status">Loading your jobs…</p>
+  } @else {
+    @let page = result()!;
+    @if (page.items.length === 0) {
+      <div class="state empty">
+        @if (hasFilter()) {
+          <p>No jobs match this filter.</p>
+          <button type="button" class="btn btn-outline" (click)="clearFilter()">
+            Show all jobs
+          </button>
+        } @else {
+          <p>You have no jobs yet. New assignments will show up here.</p>
+        }
+      </div>
+    } @else {
+      <p class="summary" role="status">
+        {{ page.meta.total }} {{ page.meta.total === 1 ? 'job' : 'jobs' }}
+      </p>
+      <ul class="cards" [class.busy]="loading()" [attr.aria-busy]="loading()">
+        @for (job of page.items; track job.id) {
+          @let request = job.serviceRequest;
+          <li class="card">
+            <div class="top">
+              <span class="code">{{ request?.code }}</span>
+              <app-status-badge [status]="request?.status" />
+            </div>
+            <h2>
+              <a class="open" [routerLink]="['/work-orders', job.id]">{{ request?.title }}</a>
+            </h2>
+            <dl class="facts">
+              <div>
+                <dt>Type</dt>
+                <dd>{{ request?.serviceType?.name ?? 'Not available' }}</dd>
+              </div>
+              <div>
+                <dt>Address</dt>
+                <dd>{{ request?.address }}</dd>
+              </div>
+              <div>
+                <dt>Appointment</dt>
+                <dd>{{ job.scheduledAt ? formatDate(job.scheduledAt, true) : 'Not scheduled' }}</dd>
+              </div>
+              @if (request) {
+                <div>
+                  <dt>Priority</dt>
+                  <dd>{{ priorityLabel(request.priority) }}</dd>
+                </div>
+              }
+            </dl>
+          </li>
+        }
+      </ul>
+
+      @if (page.meta.totalPages > 1) {
+        <nav class="pager" aria-label="Pagination">
+          <button
+            type="button"
+            class="btn btn-outline"
+            [disabled]="loading() || page.meta.page <= 1"
+            (click)="previousPage()"
+          >
+            Previous
+          </button>
+          <span>Page {{ page.meta.page }} of {{ page.meta.totalPages }}</span>
+          <button
+            type="button"
+            class="btn btn-outline"
+            [disabled]="loading() || page.meta.page >= page.meta.totalPages"
+            (click)="nextPage()"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    }
+  }
+</section>

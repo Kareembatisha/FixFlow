@@ -10,7 +10,6 @@ import { Shell } from './layout/shell/shell';
 
 /** Copy for pages whose real module lands in a later sprint. Access comes from NAV_ITEMS. */
 const PLACEHOLDER_PAGES: Record<string, string> = {
-  '/my-tasks': 'See the jobs assigned to you.',
   '/team': 'Keep an eye on your technicians and open work.',
   '/dashboard': 'Operations summary for administrators.',
 };
@@ -96,6 +95,26 @@ export const routes: Routes = [
               ),
           },
         ],
+      },
+      {
+        // Technician: the jobs assigned to me.
+        path: 'my-jobs',
+        title: 'My jobs - FixFlow',
+        canActivate: [roleGuard],
+        data: { roles: rolesFor('/my-jobs') },
+        loadComponent: () =>
+          import('./features/work-orders/my-jobs/my-jobs').then((m) => m.MyJobs),
+      },
+      {
+        // One job. The assigned technician works it; supervisors and admins can look.
+        path: 'work-orders/:id',
+        title: 'Job details - FixFlow',
+        canActivate: [roleGuard],
+        data: { roles: ['technician', 'supervisor', 'admin'] },
+        loadComponent: () =>
+          import('./features/work-orders/work-order-details/work-order-details').then(
+            (m) => m.WorkOrderDetails,
+          ),
       },
       {
         // Admin only: create and list technicians and supervisors.

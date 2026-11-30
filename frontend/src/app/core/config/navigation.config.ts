@@ -19,7 +19,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 /** Where each role lands after login and when visiting "/". */
 export const ROLE_HOME: Record<UserRole, string> = {
   customer: '/my-requests',
-  technician: '/my-tasks',
+  technician: '/my-jobs',
   supervisor: '/requests',
   admin: '/dashboard',
 };
@@ -31,7 +31,7 @@ export const ROLE_HOME: Record<UserRole, string> = {
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'My requests', path: '/my-requests', roles: ['customer'] },
-  { label: 'My tasks', path: '/my-tasks', roles: ['technician'] },
+  { label: 'My jobs', path: '/my-jobs', roles: ['technician'] },
   { label: 'Dashboard', path: '/dashboard', roles: ['admin'] },
   { label: 'Requests', path: '/requests', roles: ['supervisor', 'admin'] },
   { label: 'Team overview', path: '/team', roles: ['supervisor'] },

@@ -6,7 +6,7 @@ describe('navigation config', () => {
     const labels = (role: Parameters<typeof navItemsFor>[0]) =>
       navItemsFor(role).map((i) => i.label);
     expect(labels('customer')).toEqual(['My requests', 'Profile']);
-    expect(labels('technician')).toEqual(['My tasks', 'Profile']);
+    expect(labels('technician')).toEqual(['My jobs', 'Profile']);
     expect(labels('supervisor')).toEqual(['Requests', 'Team overview', 'Profile']);
     expect(labels('admin')).toEqual(['Dashboard', 'Requests', 'Users', 'Profile']);
   });

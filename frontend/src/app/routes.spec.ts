@@ -61,8 +61,10 @@ describe('route table', () => {
   });
 
   it.each<[UserRole, string, string]>([
-    ['customer', '/my-requests', '/my-tasks'],
-    ['technician', '/my-tasks', '/team'],
+    ['customer', '/my-requests', '/my-jobs'],
+    ['customer', '/my-requests', '/work-orders/w-1'],
+    ['technician', '/my-jobs', '/requests'],
+    ['technician', '/my-jobs', '/team'],
     ['supervisor', '/requests', '/dashboard'],
     ['supervisor', '/requests', '/users'],
     ['customer', '/my-requests', '/requests'],
@@ -81,6 +83,11 @@ describe('route table', () => {
     expect(harness.routeNativeElement?.querySelector('app-request-details')).not.toBeNull();
   });
 
+  it.each<UserRole>(['technician', 'supervisor', 'admin'])('%s may open a job', async (role) => {
+    await signIn(role);
+    expect(await go('/work-orders/w-1')).toBe('/work-orders/w-1');
+  });
+
   it.each<[UserRole, string]>([
     ['technician', '/my-requests/new'],
     ['supervisor', '/my-requests/123'],
@@ -97,7 +104,7 @@ describe('route table', () => {
 
   it.each<[UserRole, string]>([
     ['customer', '/my-requests'],
-    ['technician', '/my-tasks'],
+    ['technician', '/my-jobs'],
     ['supervisor', '/requests'],
     ['admin', '/dashboard'],
   ])('"/" lands %s on %s', async (role, home) => {

@@ -10,6 +10,7 @@ import appConfig from './config/app.config';
 import { AuthModule } from './modules/auth/auth.module';
 import { ServiceTypesModule } from './modules/service-types/service-types.module';
 import { ServiceRequestsModule } from './modules/service-requests/service-requests.module';
+import { WorkOrdersModule } from './modules/work-orders/work-orders.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { ServiceRequestsModule } from './modules/service-requests/service-reques
     AuthModule,
     ServiceTypesModule,
     ServiceRequestsModule,
+    WorkOrdersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

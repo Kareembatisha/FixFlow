@@ -49,7 +49,7 @@ describe('AuthService', () => {
     expect(auth.token()).toBe('tok-123');
     expect(auth.user()?.email).toBe('technician@example.com');
     expect(auth.role()).toBe('technician');
-    expect(auth.homePath()).toBe('/my-tasks');
+    expect(auth.homePath()).toBe('/my-jobs');
     expect(localStorage.getItem(TOKEN_KEY)).toBe('tok-123');
   });
 

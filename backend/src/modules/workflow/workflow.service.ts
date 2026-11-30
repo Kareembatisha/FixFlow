@@ -11,6 +11,7 @@ import { RequestStatus } from '../service-requests/enums/request-status.enum';
 import { UserRole } from '../users/enums/user-role.enum';
 import { User } from '../users/entities/user.entity';
 
+import { WorkOrder } from './entities/work-order.entity';
 import { TRANSITIONS } from './transitions';
 import { StatusHistoryService } from './status-history.service';
 
@@ -79,6 +80,25 @@ export class WorkflowService {
           RequestStatus.IN_PROGRESS,
         ].includes(currentRequest.status));
 
+    // 5b. Define transitions that the assigned technician is allowed to perform.
+    const isTechnicianTransition =
+      (currentRequest.status === RequestStatus.ASSIGNED &&
+        to === RequestStatus.IN_PROGRESS) ||
+      (currentRequest.status === RequestStatus.IN_PROGRESS &&
+        to === RequestStatus.PENDING_REVIEW);
+
+    // A technician may only move a request they are assigned to (checked here,
+    // so no caller can forget it).
+    const isAssignedTechnician =
+      user.role === UserRole.TECHNICIAN && isTechnicianTransition
+        ? (await manager.count(WorkOrder, {
+            where: {
+              serviceRequestId: currentRequest.id,
+              technicianId: user.id,
+            },
+          })) > 0
+        : false;
+
     // 6. Check whether the customer owns the request and can cancel it.
     const canCustomerCancel =
       isCustomer &&
@@ -88,7 +108,10 @@ export class WorkflowService {
 
     // 7. Authorize the transition.
     const isAuthorized =
-      isAdmin || (isSupervisor && isSupervisorTransition) || canCustomerCancel;
+      isAdmin ||
+      (isSupervisor && isSupervisorTransition) ||
+      canCustomerCancel ||
+      (isTechnicianTransition && isAssignedTechnician);
 
     if (!isAuthorized) {
       throw new ForbiddenException(

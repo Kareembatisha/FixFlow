@@ -6,6 +6,7 @@ import { ServiceType } from '../modules/service-types/entities/service-type.enti
 import { ServiceRequest } from '../modules/service-requests/entities/service-request.entity';
 import { StatusHistory } from '../modules/workflow/entities/status-history.entity';
 import { WorkOrder } from '../modules/workflow/entities/work-order.entity';
+import { WorkLog } from '../modules/work-orders/entities/work-log.entity';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -16,7 +17,7 @@ export const AppDataSource = new DataSource({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_DATABASE,
 
-  entities: [User, ServiceType, ServiceRequest, StatusHistory, WorkOrder],
+  entities: [User, ServiceType, ServiceRequest, StatusHistory, WorkOrder, WorkLog],
 
   migrations: ['src/database/migrations/*.ts'],
 

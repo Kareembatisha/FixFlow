@@ -6,7 +6,7 @@ Angular 21 (standalone components, signals, zoneless) client for the FixFlow API
 
 ```bash
 npm install
-npm start          # http://localhost:4200  (needs the API on http://localhost:3000)
+npm start          # http://localhost:4200  (needs the API on http://localhost:3000, served under /api)
 npm run build      # production build
 npm test           # unit + component tests (Vitest)
 ```
