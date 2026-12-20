@@ -7,7 +7,7 @@ describe('navigation config', () => {
       navItemsFor(role).map((i) => i.label);
     expect(labels('customer')).toEqual(['My requests', 'Profile']);
     expect(labels('technician')).toEqual(['My jobs', 'Profile']);
-    expect(labels('supervisor')).toEqual(['Requests', 'Team overview', 'Profile']);
+    expect(labels('supervisor')).toEqual(['Dashboard', 'Requests', 'Profile']);
     expect(labels('admin')).toEqual(['Dashboard', 'Requests', 'Users', 'Profile']);
   });
 
@@ -23,7 +23,7 @@ describe('navigation config', () => {
   });
 
   it('derives route roles from the same source and rejects unknown paths', () => {
-    expect(rolesFor('/dashboard')).toEqual(['admin']);
+    expect(rolesFor('/dashboard')).toEqual(['supervisor', 'admin']);
     expect(() => rolesFor('/nope')).toThrow();
   });
 });

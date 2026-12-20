@@ -49,7 +49,7 @@ describe('Shell (navbar + sidebar)', () => {
   it.each<[UserRole, string[]]>([
     ['customer', ['My requests', 'Profile']],
     ['technician', ['My jobs', 'Profile']],
-    ['supervisor', ['Requests', 'Team overview', 'Profile']],
+    ['supervisor', ['Dashboard', 'Requests', 'Profile']],
     ['admin', ['Dashboard', 'Requests', 'Users', 'Profile']],
   ])('%s sees only its own navigation', async (role, expected) => {
     await render(role);

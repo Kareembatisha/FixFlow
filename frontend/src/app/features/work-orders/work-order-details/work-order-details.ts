@@ -20,25 +20,29 @@ import { ToastService } from '../../../core/services/toast.service';
 import { WorkOrdersService } from '../../../core/services/work-orders.service';
 import { ApiErrorInfo, parseApiError } from '../../../core/utils/api-error';
 import { formatDate } from '../../../core/utils/format-date';
+import { canDoWork } from '../../../core/workflow/work-order-actions';
 import { firstError } from '../../../shared/forms/form-errors';
 import { maxTrimmed, notBlank } from '../../../shared/forms/validators';
 import { Modal } from '../../../shared/modal/modal';
 import { StatusBadge } from '../../../shared/status-badge/status-badge';
 import { errorOutcome } from '../../service-requests/workflow-dialogs/workflow-errors';
+import { RejectDialog } from '../reject-dialog/reject-dialog';
+import { WorkOrderPhotos } from '../work-order-photos/work-order-photos';
 
 const NOTE_MAX = 2000;
 const SUMMARY_MAX = 2000;
 
 /**
  * One job. The assigned technician works it here, in the order the job goes:
- * Start (Assigned) -> add notes and write the summary (In Progress) -> send for review.
- * Supervisors and admins can open it read-only. What is shown depends on the request's status;
+ * Start (Assigned) -> add notes and photos and write the summary (In Progress) -> send for review.
+ * A supervisor or admin reviews it while Pending Review: approve (Completed) or reject with a
+ * reason (back to In Progress, where the technician sees the reason and sends it again). What is shown depends on the request's status;
  * the API still enforces who may do what. After start/submit the page reloads in the background;
  * a new note appears at once without waiting for a reload.
  */
 @Component({
   selector: 'app-work-order-details',
-  imports: [ReactiveFormsModule, RouterLink, StatusBadge, Modal],
+  imports: [ReactiveFormsModule, RouterLink, StatusBadge, Modal, WorkOrderPhotos, RejectDialog],
   templateUrl: './work-order-details.html',
   styleUrl: './work-order-details.scss',
 })
@@ -69,11 +73,15 @@ export class WorkOrderDetails {
   protected readonly status = computed(() => this.request()?.status);
 
   protected readonly isTechnician = computed(() => this.auth.role() === 'technician');
-  protected readonly canStart = computed(() => this.isTechnician() && this.status() === 'assigned');
-  /** Notes and the summary can only be written while the job is In Progress. */
-  protected readonly canWork = computed(
-    () => this.isTechnician() && this.status() === 'in_progress',
+  protected readonly canStart = computed(() => canDoWork('start', this.auth.role(), this.status()));
+  /** Notes, photos and the summary can only be written while the job is In Progress. */
+  protected readonly canWork = computed(() => canDoWork('work', this.auth.role(), this.status()));
+  /** A supervisor/admin decides on the work while the job is Pending Review. */
+  protected readonly canReview = computed(() =>
+    canDoWork('review', this.auth.role(), this.status()),
   );
+  /** An Assigned job has no photos yet and cannot get any until it is started. */
+  protected readonly showPhotos = computed(() => !!this.status() && this.status() !== 'assigned');
 
   protected readonly listPath = computed(() => (this.isTechnician() ? '/my-jobs' : '/requests'));
   protected readonly backLabel = computed(() => (this.isTechnician() ? 'My jobs' : 'Requests'));
@@ -113,6 +121,12 @@ export class WorkOrderDetails {
       maxlength: `The summary can be up to ${SUMMARY_MAX} characters.`,
     });
 
+  // ---- review (supervisor / admin) ----
+  protected readonly confirmingApprove = signal(false);
+  protected readonly approving = signal(false);
+  protected readonly approveServerError = signal<ApiErrorInfo | null>(null);
+  protected readonly rejecting = signal(false);
+
   private readonly reload$ = new BehaviorSubject<void>(undefined);
 
   constructor() {
@@ -138,6 +152,10 @@ export class WorkOrderDetails {
       .subscribe(({ workOrder, error }) => {
         this.workOrder.set(workOrder);
         this.logs.set(workOrder?.logs ?? []);
+        // A rejected job comes back with its summary: start from it instead of an empty box.
+        if (workOrder?.summary && !this.summaryControl.dirty) {
+          this.summaryControl.setValue(workOrder.summary);
+        }
         this.error.set(error);
         this.loading.set(false);
       });
@@ -237,6 +255,43 @@ export class WorkOrderDetails {
           }
         },
       });
+  }
+
+  protected closeApprove(): void {
+    if (!this.approving()) this.confirmingApprove.set(false);
+  }
+
+  /** Pending Review -> Completed. */
+  protected confirmApprove(): void {
+    const job = this.workOrder();
+    if (!job || this.approving()) return;
+    this.approving.set(true);
+    this.approveServerError.set(null);
+
+    this.api
+      .approve(job.id)
+      .pipe(finalize(() => this.approving.set(false)))
+      .subscribe({
+        next: () => {
+          this.confirmingApprove.set(false);
+          this.toast.success(`${this.request()?.code ?? 'The job'} was approved.`);
+          this.reload$.next();
+        },
+        error: (error: unknown) => {
+          const info = this.handleFailure(error);
+          if (errorOutcome(info) === 'stay') {
+            this.approveServerError.set(info);
+          } else {
+            this.confirmingApprove.set(false);
+          }
+        },
+      });
+  }
+
+  /** The reject dialog saves by itself; the page only has to reload when the job changed. */
+  protected onRejectClosed(changed: boolean): void {
+    this.rejecting.set(false);
+    if (changed) this.reload$.next();
   }
 
   /** "tel:" link for a phone number typed with spaces, dashes or brackets. */

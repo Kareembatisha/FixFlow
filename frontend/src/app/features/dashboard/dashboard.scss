@@ -1,0 +1,275 @@
+/* Mobile-first: the base styles are the phone layout (375px); wider screens only add room. */
+.page {
+  display: grid;
+  gap: 1rem;
+  max-width: 64rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.125rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.updated {
+  font-size: 0.875rem;
+}
+
+.filters {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip-button {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  color: var(--ink);
+  font: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip-button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--petrol);
+  border-color: var(--petrol);
+}
+
+.dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.state {
+  padding: 1.5rem;
+  color: var(--muted);
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed #8a9a9f;
+  border-radius: var(--radius);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+}
+
+.retry {
+  margin-left: 0.75rem;
+}
+
+.content {
+  display: grid;
+  gap: 1rem;
+}
+
+.content.busy {
+  opacity: 0.6;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.card.wide {
+  grid-column: span 2;
+}
+
+.card.alert-card {
+  background: var(--danger-tint);
+  border-color: var(--danger);
+}
+
+.card-label {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.card-value {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.alert-card .card-value {
+  color: var(--danger);
+}
+
+.card-hint {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.bars {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Phone: label and number on one line, the bar underneath. */
+.bar-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+
+.bar-track {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 0.625rem;
+  background: var(--paper);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--petrol);
+  border-radius: 999px;
+}
+
+.bar-value {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bar-value .muted {
+  font-weight: 400;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+thead th {
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+tbody th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+tbody tr:last-child th,
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  font-size: 0.875rem;
+}
+
+@media (min-width: 640px) {
+  .dates {
+    grid-template-columns: repeat(2, 12rem);
+  }
+
+  .filters {
+    grid-template-columns: auto 1fr;
+    align-items: end;
+  }
+
+  .field-error {
+    grid-column: 1 / -1;
+  }
+
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .card.wide {
+    grid-column: span 1;
+  }
+
+  .bar-row {
+    grid-template-columns: 9rem 1fr 6rem;
+  }
+
+  .bar-track {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .bar-value {
+    text-align: right;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cards {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

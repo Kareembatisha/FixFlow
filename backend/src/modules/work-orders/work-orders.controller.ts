@@ -22,6 +22,7 @@ import { UserRole } from '../users/enums/user-role.enum';
 
 import { AddWorkLogDto } from './dto/add-work-log.dto';
 import { GetMyWorkOrdersQueryDto } from './dto/get-my-work-orders-query.dto';
+import { RejectWorkOrderDto } from './dto/reject-work-order.dto';
 import { SubmitReviewDto } from './dto/submit-review.dto';
 import { WorkOrdersService } from './work-orders.service';
 
@@ -92,5 +93,31 @@ export class WorkOrdersController {
     @CurrentUser() user: User,
   ) {
     return this.workOrdersService.submitReview(id, dto, user);
+  }
+
+  @ApiOperation({
+    summary:
+      'Approve the work: Pending Review -> Completed (supervisor, admin)',
+  })
+  @Post(':id/approve')
+  @Roles(UserRole.SUPERVISOR, UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  approve(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: User) {
+    return this.workOrdersService.approve(id, user);
+  }
+
+  @ApiOperation({
+    summary:
+      'Reject the work: Pending Review -> In Progress, reason required (supervisor, admin)',
+  })
+  @Post(':id/reject')
+  @Roles(UserRole.SUPERVISOR, UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  reject(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RejectWorkOrderDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.workOrdersService.reject(id, dto, user);
   }
 }

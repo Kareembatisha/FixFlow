@@ -26,3 +26,11 @@ form {
   min-height: 2rem;
   padding: 0.125rem 0.75rem;
 }
+
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem; /* a comfortable tap target */
+  color: var(--petrol);
+}

@@ -138,7 +138,7 @@ describe('RequestList', () => {
       .expectOne(listUrl)
       .flush(errorEnvelope(500, 'Something broke'), { status: 500, statusText: 'Server Error' });
     await settle();
-    expect($('.alert-error')?.textContent).toMatch(/something broke/i);
+    expect($('.alert-error')?.textContent).toMatch(/something went wrong on our side/i);
 
     buttonByText(/try again/i).click();
     await flushList([makeRequest(1)]);

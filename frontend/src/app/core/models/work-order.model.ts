@@ -28,6 +28,28 @@ export interface WorkLog {
   author?: { id: string; fullName: string; role: string } | null;
 }
 
+/** Where a photo fits in the job. */
+export type AttachmentCategory = 'before' | 'after' | 'other';
+
+/** A photo attached to a job. The image itself is fetched separately (it needs the token). */
+export interface Attachment {
+  id: string;
+  workOrderId: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  category: AttachmentCategory;
+  createdAt: string;
+  uploadedBy?: { id: string; fullName: string } | null;
+}
+
+/** Why a supervisor sent the job back. Only on GET /work-orders/:id, while it is In Progress. */
+export interface WorkOrderRejection {
+  reason: string | null;
+  rejectedAt: string;
+  rejectedBy: { id: string; fullName: string } | null;
+}
+
 /** One job: a request assigned to a technician. */
 export interface WorkOrder {
   id: string;
@@ -38,11 +60,14 @@ export interface WorkOrder {
   submittedAt: string | null;
   completedAt: string | null;
   summary: string | null;
+  approvedById?: string | null;
   serviceRequest?: WorkOrderRequest;
   /** Only on GET /work-orders/:id. */
   technician?: { id: string; fullName: string; phone: string | null } | null;
   /** Only on GET /work-orders/:id, newest first. */
   logs?: WorkLog[];
+  /** Only on GET /work-orders/:id: set while a rejected job is back In Progress. */
+  lastRejection?: WorkOrderRejection | null;
 }
 
 /** Query of GET /work-orders/my. */
@@ -54,7 +79,7 @@ export interface WorkOrderQuery {
   limit?: number;
 }
 
-/** What start and submit-review return. */
+/** What start, submit-review, approve and reject return. */
 export interface WorkOrderActionResult {
   serviceRequest: { id: string; status: RequestStatus };
   workOrder: WorkOrder;

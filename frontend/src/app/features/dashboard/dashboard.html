@@ -1,0 +1,165 @@
+<section class="page" aria-labelledby="dashboard-title">
+  <header class="header">
+    <div>
+      <h1 id="dashboard-title">Dashboard</h1>
+      @if (updatedAt(); as time) {
+        <p class="muted updated">Updated {{ formatTime(time) }}</p>
+      }
+    </div>
+    <button
+      type="button"
+      class="btn btn-outline"
+      [disabled]="loading() || !!rangeError()"
+      (click)="refresh()"
+    >
+      {{ loading() ? 'Refreshing…' : 'Refresh' }}
+    </button>
+  </header>
+
+  <div class="filters" role="group" aria-label="Period">
+    <div class="presets">
+      @for (option of presets; track option.value) {
+        <button
+          type="button"
+          class="chip-button"
+          [attr.aria-pressed]="preset() === option.value"
+          (click)="choosePreset(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    <div class="dates">
+      <div class="field">
+        <label for="from">From</label>
+        <input
+          id="from"
+          type="date"
+          [formControl]="fromControl"
+          [attr.aria-invalid]="rangeError() ? 'true' : null"
+          [attr.aria-describedby]="rangeError() ? 'range-error' : null"
+          (change)="onDatesChanged()"
+        />
+      </div>
+      <div class="field">
+        <label for="to">To</label>
+        <input
+          id="to"
+          type="date"
+          [formControl]="toControl"
+          [attr.aria-invalid]="rangeError() ? 'true' : null"
+          [attr.aria-describedby]="rangeError() ? 'range-error' : null"
+          (change)="onDatesChanged()"
+        />
+      </div>
+    </div>
+    @if (rangeError(); as message) {
+      <p class="field-error" id="range-error" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  @if (error(); as err) {
+    <div class="alert alert-error" role="alert">
+      {{ err.message }}
+      <button type="button" class="btn btn-outline retry" (click)="refresh()">Try again</button>
+    </div>
+  }
+
+  @if (!summary() && loading()) {
+    <p class="state" role="status">Loading the dashboard…</p>
+  } @else if (summary(); as data) {
+    @if (data.total === 0) {
+      <div class="state empty">
+        <p>No requests were created {{ periodLabel() }}.</p>
+        @if (preset() !== 'all') {
+          <button type="button" class="btn btn-outline" (click)="choosePreset('all')">
+            Show all time
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="content" [class.busy]="loading()">
+        <ul class="cards" aria-label="Key numbers">
+          <li class="card">
+            <span class="card-label">Requests</span>
+            <strong class="card-value">{{ data.total }}</strong>
+            <span class="card-hint">Created {{ periodLabel() }}</span>
+          </li>
+          <li class="card">
+            <span class="card-label">Open</span>
+            <strong class="card-value">{{ open() }}</strong>
+            <span class="card-hint">Not completed or cancelled</span>
+          </li>
+          <li class="card" [class.alert-card]="data.overdue > 0">
+            <span class="card-label">Overdue</span>
+            <strong class="card-value">{{ data.overdue }}</strong>
+            <span class="card-hint">Appointment passed, still being worked</span>
+          </li>
+          <li class="card">
+            <span class="card-label">Completed</span>
+            <strong class="card-value">{{ completed() }}</strong>
+            <span class="card-hint">Approved by a supervisor</span>
+          </li>
+          <li class="card wide">
+            <span class="card-label">Average time to complete</span>
+            <strong class="card-value">{{ formatDuration(data.avgCompletionHours) }}</strong>
+            <span class="card-hint">
+              {{
+                data.avgCompletionHours === null
+                  ? 'Nothing has been completed yet'
+                  : 'From request to approval'
+              }}
+            </span>
+          </li>
+        </ul>
+
+        <section class="panel" aria-labelledby="status-title">
+          <h2 id="status-title">Requests by status</h2>
+          <ul class="bars">
+            @for (bar of bars(); track bar.status) {
+              <li class="bar-row">
+                <span class="bar-label">{{ bar.label }}</span>
+                <span class="bar-track" aria-hidden="true">
+                  <span class="bar-fill" [style.width.%]="bar.width"></span>
+                </span>
+                <span class="bar-value">
+                  {{ bar.count }}
+                  <span class="muted">({{ bar.percent }}%)</span>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="panel" aria-labelledby="team-title">
+          <h2 id="team-title">Technician performance</h2>
+          @if (data.perTechnician.length === 0) {
+            <p class="muted">There are no technicians yet.</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Technician</th>
+                    <th scope="col" class="num">Completed</th>
+                    <th scope="col" class="num">Active</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (tech of data.perTechnician; track tech.technicianId) {
+                    <tr>
+                      <th scope="row">{{ tech.fullName }}</th>
+                      <td class="num">{{ tech.completed }}</td>
+                      <td class="num">{{ tech.active }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="muted note">Active = assigned, in progress or waiting for review.</p>
+          }
+        </section>
+      </div>
+    }
+  }
+</section>

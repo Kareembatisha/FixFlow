@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Route, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 
 import { NAV_ITEMS, rolesFor } from './core/config/navigation.config';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
@@ -7,23 +7,6 @@ import { roleGuard } from './core/guards/role.guard';
 import { AuthService } from './core/services/auth.service';
 import { AuthLayout } from './layout/auth-layout/auth-layout';
 import { Shell } from './layout/shell/shell';
-
-/** Copy for pages whose real module lands in a later sprint. Access comes from NAV_ITEMS. */
-const PLACEHOLDER_PAGES: Record<string, string> = {
-  '/team': 'Keep an eye on your technicians and open work.',
-  '/dashboard': 'Operations summary for administrators.',
-};
-
-const placeholderRoutes: Route[] = Object.entries(PLACEHOLDER_PAGES).map(([path, description]) => {
-  const heading = NAV_ITEMS.find((item) => item.path === path)?.label ?? 'Coming soon';
-  return {
-    path: path.slice(1),
-    title: `${heading} - FixFlow`,
-    canActivate: [roleGuard],
-    data: { roles: rolesFor(path), heading, description },
-    loadComponent: () => import('./features/placeholder/placeholder').then((m) => m.Placeholder),
-  };
-});
 
 export const routes: Routes = [
   // Order matters: the signed-in shell owns the '' path (redirect to the role home), so it must be
@@ -36,7 +19,14 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: () => inject(AuthService).homePath() },
-      ...placeholderRoutes,
+      {
+        // Supervisor/admin: the numbers behind the operation (access comes from NAV_ITEMS).
+        path: 'dashboard',
+        title: 'Dashboard - FixFlow',
+        canActivate: [roleGuard],
+        data: { roles: rolesFor('/dashboard') },
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+      },
       {
         // Customer-only (access comes from NAV_ITEMS). 'new' must stay before ':id'.
         path: 'my-requests',
@@ -102,8 +92,7 @@ export const routes: Routes = [
         title: 'My jobs - FixFlow',
         canActivate: [roleGuard],
         data: { roles: rolesFor('/my-jobs') },
-        loadComponent: () =>
-          import('./features/work-orders/my-jobs/my-jobs').then((m) => m.MyJobs),
+        loadComponent: () => import('./features/work-orders/my-jobs/my-jobs').then((m) => m.MyJobs),
       },
       {
         // One job. The assigned technician works it; supervisors and admins can look.

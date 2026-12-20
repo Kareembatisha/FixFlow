@@ -60,12 +60,17 @@ describe('route table', () => {
     expect(await go('/users')).toBe('/users');
   });
 
+  it('lets a supervisor open /dashboard but not /users', async () => {
+    await signIn('supervisor');
+    expect(await go('/dashboard')).toBe('/dashboard');
+    expect(await go('/users')).toBe('/403');
+  });
+
   it.each<[UserRole, string, string]>([
     ['customer', '/my-requests', '/my-jobs'],
     ['customer', '/my-requests', '/work-orders/w-1'],
     ['technician', '/my-jobs', '/requests'],
-    ['technician', '/my-jobs', '/team'],
-    ['supervisor', '/requests', '/dashboard'],
+    ['technician', '/my-jobs', '/dashboard'],
     ['supervisor', '/requests', '/users'],
     ['customer', '/my-requests', '/requests'],
     ['customer', '/my-requests', '/users'],

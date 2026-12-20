@@ -13,3 +13,22 @@ form {
   display: grid;
   gap: 1.25rem;
 }
+
+.switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/* "Show password": the whole line is the tap target, and the box is easy to hit. */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+}

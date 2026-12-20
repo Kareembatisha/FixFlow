@@ -83,3 +83,18 @@ dd {
 h2 {
   font-size: 1.125rem;
 }
+
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem; /* a comfortable tap target */
+  color: var(--petrol);
+}
+
+/* Links inside the details list ("Open job details") get the same tap area. */
+dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}

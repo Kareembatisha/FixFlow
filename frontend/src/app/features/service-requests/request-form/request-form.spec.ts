@@ -96,7 +96,7 @@ describe('RequestForm', () => {
       .expectOne(`${API}/service-types`)
       .flush(errorEnvelope(500, 'Server exploded'), { status: 500, statusText: 'Server Error' });
     await settle();
-    expect($('.alert-error')?.textContent).toMatch(/server exploded/i);
+    expect($('.alert-error')?.textContent).toMatch(/something went wrong on our side/i);
 
     $<HTMLButtonElement>('.alert-error button')!.click();
     await flushTypes();

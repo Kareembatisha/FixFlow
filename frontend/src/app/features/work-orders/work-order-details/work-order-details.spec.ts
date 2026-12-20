@@ -8,7 +8,7 @@ import { of } from 'rxjs';
 import { API, envelope, errorEnvelope } from '../../../../testing/test-utils';
 import { RequestStatus } from '../../../core/models/service-request.model';
 import { UserRole } from '../../../core/models/user.model';
-import { WorkOrder } from '../../../core/models/work-order.model';
+import { Attachment, WorkOrder } from '../../../core/models/work-order.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { WorkOrderDetails } from './work-order-details';
@@ -83,11 +83,20 @@ describe('WorkOrderDetails', () => {
     fixture.detectChanges();
     ctrl.expectOne(URL).flush(envelope(workOrder));
     await settle();
+    await answerPhotos();
+  }
+
+  /** The photos section asks for the job's photos once it appears (any status but Assigned). */
+  async function answerPhotos(photos: Attachment[] = []) {
+    const pending = ctrl.match(`${URL}/attachments`);
+    pending.forEach((req) => req.flush(envelope(photos)));
+    if (pending.length) await settle();
   }
 
   const reload = async (workOrder: WorkOrder) => {
     ctrl.expectOne(URL).flush(envelope(workOrder));
     await settle();
+    await answerPhotos();
   };
 
   function type(selector: string, value: string) {
@@ -201,8 +210,8 @@ describe('WorkOrderDetails', () => {
       await settle();
 
       expect($<HTMLTextAreaElement>('#note')!.value).toBe('Tightened the valve');
-      expect($('.note-form .alert-error')?.textContent).toContain('Server down');
-      expect(toast.toasts()[0]).toMatchObject({ kind: 'error', message: 'Server down' });
+      expect($('.note-form .alert-error')?.textContent).toContain('Something went wrong on our side');
+      expect(toast.toasts()[0]).toMatchObject({ kind: 'error', message: 'Something went wrong on our side. Please try again in a moment.' });
     });
 
     it('reloads when the job is no longer In Progress', async () => {
@@ -308,15 +317,186 @@ describe('WorkOrderDetails', () => {
       $<HTMLButtonElement>('.summary-form button[type=submit]')!.click();
       await settle();
       $<HTMLButtonElement>('app-modal button.btn-primary')!.click();
-      ctrl
-        .expectOne(`${URL}/submit-review`)
-        .flush(errorEnvelope(404, 'Work order not found'), {
-          status: 404,
-          statusText: 'Not Found',
-        });
+      ctrl.expectOne(`${URL}/submit-review`).flush(errorEnvelope(404, 'Work order not found'), {
+        status: 404,
+        statusText: 'Not Found',
+      });
       await reload(job('pending_review', { summary: 'Pipe fixed' }));
       expect($('app-modal')).toBeNull();
       expect($('#summary')).toBeNull();
+    });
+  });
+
+  describe('photos (S7-4)', () => {
+    it('are not offered while the job is only Assigned (nothing is requested)', async () => {
+      await load('technician', job('assigned'));
+      expect($('app-work-order-photos')).toBeNull();
+    });
+
+    it('lets the technician add photos while In Progress', async () => {
+      await load('technician', job('in_progress'));
+      expect($('app-work-order-photos')).not.toBeNull();
+      expect($('#photo-file')).not.toBeNull();
+    });
+
+    it.each<UserRole>(['supervisor', 'admin'])(
+      '%s sees the photos but cannot add any',
+      async (role) => {
+        await load(role, job('in_progress'));
+        expect($('app-work-order-photos')).not.toBeNull();
+        expect($('#photo-file')).toBeNull();
+      },
+    );
+
+    it('a technician cannot add photos once the job is sent for review', async () => {
+      await load('technician', job('pending_review', { summary: 'Done' }));
+      expect($('app-work-order-photos')).not.toBeNull();
+      expect($('#photo-file')).toBeNull();
+    });
+  });
+
+  describe('a rejected job (S7-3)', () => {
+    const rejected = () =>
+      job('in_progress', {
+        summary: 'Pipe fixed, first attempt',
+        lastRejection: {
+          reason: 'Photo of the new joint is missing',
+          rejectedAt: '2030-01-01T13:00:00.000Z',
+          rejectedBy: { id: 's-1', fullName: 'Sara Supervisor' },
+        },
+      });
+
+    it('tells the technician why, by whom, and keeps the summary to edit', async () => {
+      await load('technician', rejected());
+      expect($('.rejection')?.textContent).toContain('Sent back for changes');
+      expect($('.rejection')?.textContent).toContain('Photo of the new joint is missing');
+      expect($('.rejection')?.textContent).toContain('Sara Supervisor');
+      expect($<HTMLTextAreaElement>('#summary')!.value).toBe('Pipe fixed, first attempt');
+    });
+
+    it('shows no banner for a job that was never rejected', async () => {
+      await load('technician', job('in_progress'));
+      expect($('.rejection')).toBeNull();
+      expect($<HTMLTextAreaElement>('#summary')!.value).toBe('');
+    });
+  });
+
+  describe('Pending Review: the supervisor decides (S7-5)', () => {
+    const pending = () =>
+      job('pending_review', {
+        summary: 'Pipe fixed',
+        submittedAt: '2030-01-01T12:00:00.000Z',
+        logs: [log('l-1', 'Found a corroded joint')],
+      });
+    const approveButton = () => $<HTMLButtonElement>('.review-actions .btn-primary')!;
+    const rejectButton = () => $<HTMLButtonElement>('.review-actions .btn-outline')!;
+
+    it.each<UserRole>(['supervisor', 'admin'])(
+      '%s sees the summary, the photos and Reject / Approve',
+      async (role) => {
+        await load(role, pending());
+        expect(text()).toContain('Pipe fixed');
+        expect($('app-work-order-photos')).not.toBeNull();
+        const buttons = Array.from(el.querySelectorAll('.review-actions button')).map((b) =>
+          b.textContent?.trim(),
+        );
+        expect(buttons).toEqual(['Reject', 'Approve']);
+      },
+    );
+
+    it('gives a technician no review buttons', async () => {
+      await load('technician', pending());
+      expect($('.review')).toBeNull();
+    });
+
+    it.each<RequestStatus>(['in_progress', 'completed'])(
+      'offers no review buttons while the job is %s',
+      async (status) => {
+        await load('supervisor', job(status, { summary: 'Done' }));
+        expect($('.review')).toBeNull();
+      },
+    );
+
+    it('approves after a confirmation, then reloads as Completed', async () => {
+      await load('supervisor', pending());
+      approveButton().click();
+      await settle();
+      expect($('app-modal')?.textContent).toContain('Approve the work?');
+
+      $<HTMLButtonElement>('app-modal button.btn-primary')!.click();
+      const req = ctrl.expectOne(`${URL}/approve`);
+      expect(req.request.method).toBe('POST');
+      req.flush(envelope({ serviceRequest: { id: 'r-1', status: 'completed' }, workOrder: {} }));
+      await reload(
+        job('completed', { summary: 'Pipe fixed', completedAt: '2030-01-01T14:00:00.000Z' }),
+      );
+
+      expect($('app-modal')).toBeNull();
+      expect($('app-status-badge')?.textContent).toContain('Completed');
+      expect($('.review')).toBeNull();
+      expect(text()).toContain('Approved');
+      expect(toast.toasts()[0]).toMatchObject({ kind: 'success' });
+    });
+
+    it('sends nothing when the supervisor keeps reviewing', async () => {
+      await load('supervisor', pending());
+      approveButton().click();
+      await settle();
+      $<HTMLButtonElement>('app-modal button.btn-outline')!.click();
+      await settle();
+      expect($('app-modal')).toBeNull();
+      ctrl.expectNone(`${URL}/approve`);
+    });
+
+    it('closes the confirmation and reloads when someone else already decided', async () => {
+      await load('supervisor', pending());
+      approveButton().click();
+      await settle();
+      $<HTMLButtonElement>('app-modal button.btn-primary')!.click();
+      ctrl
+        .expectOne(`${URL}/approve`)
+        .flush(errorEnvelope(400, 'Cannot change request status from completed to completed'), {
+          status: 400,
+          statusText: 'Bad Request',
+        });
+      expect(toast.toasts()[0]).toMatchObject({ kind: 'error' });
+      await reload(job('completed', { summary: 'Pipe fixed' }));
+      expect($('app-modal')).toBeNull();
+      expect($('.review')).toBeNull();
+    });
+
+    it('rejects with a required reason, then reloads as In Progress', async () => {
+      await load('supervisor', pending());
+      rejectButton().click();
+      await settle();
+
+      expect($('app-reject-dialog')).not.toBeNull();
+      const submit = $<HTMLButtonElement>('app-reject-dialog button[type=submit]')!;
+      expect(submit.disabled).toBe(true); // no reason yet
+
+      type('#reject-reason', '  Photo of the new joint is missing  ');
+      await settle();
+      submit.click();
+      const req = ctrl.expectOne(`${URL}/reject`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ reason: 'Photo of the new joint is missing' });
+      req.flush(envelope({ serviceRequest: { id: 'r-1', status: 'in_progress' }, workOrder: {} }));
+      await reload(job('in_progress', { summary: 'Pipe fixed' }));
+
+      expect($('app-reject-dialog')).toBeNull();
+      expect($('app-status-badge')?.textContent).toContain('In Progress');
+      expect($('.review')).toBeNull();
+      expect(toast.toasts()[0]).toMatchObject({ kind: 'success' });
+    });
+
+    it('closes the reject dialog without sending anything when the supervisor backs out', async () => {
+      await load('supervisor', pending());
+      rejectButton().click();
+      await settle();
+      $<HTMLButtonElement>('app-reject-dialog button.btn-outline')!.click();
+      await settle();
+      expect($('app-reject-dialog')).toBeNull();
+      ctrl.expectNone(`${URL}/reject`);
     });
   });
 
@@ -373,7 +553,7 @@ describe('WorkOrderDetails', () => {
 
     it('offers a retry on other errors', async () => {
       await loadWith(500, 'Server down');
-      expect($('.alert-error')?.textContent).toContain('Server down');
+      expect($('.alert-error')?.textContent).toContain('Something went wrong on our side');
       $<HTMLButtonElement>('.alert-error button')!.click();
       await reload(job('assigned'));
       expect($('h1')?.textContent).toBe('SR-0001');

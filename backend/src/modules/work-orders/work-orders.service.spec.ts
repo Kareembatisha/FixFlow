@@ -24,6 +24,11 @@ const technician = {
   fullName: 'Omar',
   role: UserRole.TECHNICIAN,
 } as User;
+const supervisor = {
+  id: 's-1',
+  fullName: 'Sara',
+  role: UserRole.SUPERVISOR,
+} as User;
 const otherTechnician = {
   id: 't-2',
   fullName: 'Nour',
@@ -76,14 +81,17 @@ function setup(status: RequestStatus, technicianId = 't-1') {
       ),
   };
 
+  const statusHistory = { findByEntity: jest.fn().mockResolvedValue([]) };
+
   const service = new WorkOrdersService(
     {} as never,
     {} as never,
     dataSource,
     workflow as unknown as WorkflowService,
+    statusHistory as never,
   );
 
-  return { service, manager, dataSource, workflow };
+  return { service, manager, dataSource, workflow, statusHistory };
 }
 
 describe('WorkOrdersService', () => {
@@ -222,5 +230,150 @@ describe('WorkOrdersService', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(manager.save).not.toHaveBeenCalled();
     });
+  });
+
+  describe('approve (S7-3)', () => {
+    it('moves the request to Completed and stamps completedAt and approvedById', async () => {
+      const { service, workflow } = setup(RequestStatus.PENDING_REVIEW);
+
+      const result = await service.approve('w-1', supervisor);
+
+      expect(workflow.changeStatus).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ id: 'r-1' }),
+        RequestStatus.COMPLETED,
+        supervisor,
+      );
+      expect(result.serviceRequest.status).toBe(RequestStatus.COMPLETED);
+      expect(result.workOrder.completedAt).toBeInstanceOf(Date);
+      expect(result.workOrder.approvedById).toBe('s-1');
+    });
+
+    it('stores nothing when the workflow refuses the transition', async () => {
+      const { service, workflow, manager } = setup(RequestStatus.IN_PROGRESS);
+      workflow.changeStatus.mockRejectedValue(
+        new BadRequestException('Cannot change request status'),
+      );
+
+      await expect(service.approve('w-1', supervisor)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+
+    it('a missing work order is a 404', async () => {
+      const { service, manager } = setup(RequestStatus.PENDING_REVIEW);
+      (manager.findOne as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.approve('missing', supervisor),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('reject (S7-3)', () => {
+    it('sends the job back to In Progress with the supervisor reason', async () => {
+      const { service, workflow } = setup(RequestStatus.PENDING_REVIEW);
+
+      const result = await service.reject(
+        'w-1',
+        { reason: 'Photo missing' },
+        supervisor,
+      );
+
+      expect(workflow.changeStatus).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ id: 'r-1' }),
+        RequestStatus.IN_PROGRESS,
+        supervisor,
+        'Photo missing',
+      );
+      expect(result.serviceRequest.status).toBe(RequestStatus.IN_PROGRESS);
+    });
+
+    it('does not mark the work order completed', async () => {
+      const { service, manager } = setup(RequestStatus.PENDING_REVIEW);
+
+      await service.reject('w-1', { reason: 'Photo missing' }, supervisor);
+
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findOne rejection info (S7-5)', () => {
+    function setupDetails(status: RequestStatus) {
+      const { service, statusHistory } = setup(status);
+      jest.spyOn(service, 'findAccessible').mockResolvedValue({
+        id: 'w-1',
+        serviceRequestId: 'r-1',
+        serviceRequest: { status },
+      } as unknown as WorkOrder);
+      (service as unknown as { findLogs: jest.Mock }).findLogs = jest
+        .fn()
+        .mockResolvedValue([]);
+
+      return { service, statusHistory };
+    }
+
+    const history = [
+      // newest first, like StatusHistoryService.findByEntity
+      {
+        oldStatus: RequestStatus.PENDING_REVIEW,
+        newStatus: RequestStatus.IN_PROGRESS,
+        reason: 'Second rejection',
+        createdAt: new Date('2026-11-29T12:00:00Z'),
+        changedBy: { id: 's-1', fullName: 'Sara' },
+      },
+      {
+        oldStatus: RequestStatus.IN_PROGRESS,
+        newStatus: RequestStatus.PENDING_REVIEW,
+        reason: null,
+        createdAt: new Date('2026-11-29T11:00:00Z'),
+        changedBy: { id: 't-1', fullName: 'Omar' },
+      },
+      {
+        oldStatus: RequestStatus.PENDING_REVIEW,
+        newStatus: RequestStatus.IN_PROGRESS,
+        reason: 'First rejection',
+        createdAt: new Date('2026-11-29T10:00:00Z'),
+        changedBy: { id: 's-1', fullName: 'Sara' },
+      },
+    ];
+
+    it('returns the latest rejection while the job is back In Progress', async () => {
+      const { service, statusHistory } = setupDetails(
+        RequestStatus.IN_PROGRESS,
+      );
+      statusHistory.findByEntity.mockResolvedValue(history);
+
+      const details = await service.findOne('w-1', technician);
+
+      expect(details.lastRejection).toEqual({
+        reason: 'Second rejection',
+        rejectedAt: new Date('2026-11-29T12:00:00Z'),
+        rejectedBy: { id: 's-1', fullName: 'Sara' },
+      });
+    });
+
+    it('is null when the job was never rejected', async () => {
+      const { service } = setupDetails(RequestStatus.IN_PROGRESS);
+
+      const details = await service.findOne('w-1', technician);
+
+      expect(details.lastRejection).toBeNull();
+    });
+
+    it.each([RequestStatus.PENDING_REVIEW, RequestStatus.COMPLETED])(
+      'is null (and the history is not read) while the job is %s',
+      async (status) => {
+        const { service, statusHistory } = setupDetails(status);
+        statusHistory.findByEntity.mockResolvedValue(history);
+
+        const details = await service.findOne('w-1', technician);
+
+        expect(details.lastRejection).toBeNull();
+        expect(statusHistory.findByEntity).not.toHaveBeenCalled();
+      },
+    );
   });
 });

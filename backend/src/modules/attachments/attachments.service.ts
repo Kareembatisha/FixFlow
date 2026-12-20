@@ -1,0 +1,192 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
+import { randomUUID } from 'node:crypto';
+import { access, mkdir, unlink, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { DataSource, Repository } from 'typeorm';
+
+import { RequestStatus } from '../service-requests/enums/request-status.enum';
+import { User } from '../users/entities/user.entity';
+import { WorkOrdersService } from '../work-orders/work-orders.service';
+
+import {
+  ALLOWED_IMAGE_TYPES,
+  DEFAULT_UPLOAD_DIR,
+} from './attachments.constants';
+import { UploadAttachmentDto } from './dto/upload-attachment.dto';
+import { Attachment } from './entities/attachment.entity';
+import { decodeFileName } from './utils/decode-file-name';
+import { detectImageType } from './utils/detect-image-type';
+
+@Injectable()
+export class AttachmentsService {
+  /** Absolute folder the photos are written to. */
+  private readonly uploadDir: string;
+
+  constructor(
+    @InjectRepository(Attachment)
+    private readonly attachmentRepository: Repository<Attachment>,
+
+    private readonly dataSource: DataSource,
+    private readonly workOrdersService: WorkOrdersService,
+    configService: ConfigService,
+  ) {
+    this.uploadDir = resolve(
+      process.cwd(),
+      configService.get<string>('UPLOAD_DIR') ?? DEFAULT_UPLOAD_DIR,
+    );
+  }
+
+  /**
+   * Saves one photo. Only the assigned technician, only while the job is In Progress.
+   * The file is held in memory by Multer, so nothing touches the disk until every check
+   * has passed; if anything fails after the write, the file is deleted again.
+   */
+  async upload(
+    workOrderId: string,
+    file: Express.Multer.File | undefined,
+    dto: UploadAttachmentDto,
+    user: User,
+  ) {
+    if (!file) {
+      throw new BadRequestException('A file is required (form field "file")');
+    }
+
+    // Trust the file's own bytes, not the mimetype the client claims.
+    const mimeType = detectImageType(file.buffer);
+
+    if (!mimeType) {
+      throw new BadRequestException(
+        'Only jpeg, png and webp images are allowed',
+      );
+    }
+
+    const storedName = `${randomUUID()}.${ALLOWED_IMAGE_TYPES[mimeType]}`;
+    const filePath = join(this.uploadDir, storedName);
+    let fileWritten = false;
+
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const { workOrder, request } =
+          await this.workOrdersService.lockForTechnician(
+            manager,
+            workOrderId,
+            user,
+          );
+
+        if (request.status !== RequestStatus.IN_PROGRESS) {
+          throw new BadRequestException(
+            'Photos can only be added while the job is in progress',
+          );
+        }
+
+        const attachment = await manager.save(
+          Attachment,
+          manager.create(Attachment, {
+            workOrderId: workOrder.id,
+            uploadedById: user.id,
+            originalName: this.cleanOriginalName(file.originalname),
+            storedName,
+            mimeType,
+            size: file.size,
+            category: dto.category,
+          }),
+        );
+
+        await mkdir(this.uploadDir, { recursive: true });
+        // 'wx' = fail instead of overwriting an existing file.
+        await writeFile(filePath, file.buffer, { flag: 'wx' });
+        fileWritten = true;
+
+        return this.toResponse(attachment, user);
+      });
+    } catch (error) {
+      if (fileWritten) {
+        await unlink(filePath).catch(() => undefined);
+      }
+
+      throw error;
+    }
+  }
+
+  /** The job's photos, oldest first. Assigned technician, supervisor, admin. */
+  async findAll(workOrderId: string, user: User) {
+    const workOrder = await this.workOrdersService.findAccessible(
+      workOrderId,
+      user,
+    );
+
+    const attachments = await this.attachmentRepository
+      .createQueryBuilder('attachment')
+      .leftJoin('attachment.uploadedBy', 'uploadedBy')
+      .addSelect(['uploadedBy.id', 'uploadedBy.fullName'])
+      .where('attachment.workOrderId = :workOrderId', {
+        workOrderId: workOrder.id,
+      })
+      .orderBy('attachment.createdAt', 'ASC')
+      .addOrderBy('attachment.id', 'ASC')
+      .getMany();
+
+    return attachments.map((attachment) =>
+      this.toResponse(attachment, attachment.uploadedBy),
+    );
+  }
+
+  /** Where a photo's bytes are, after the same permission check as the list. */
+  async getFile(workOrderId: string, attachmentId: string, user: User) {
+    const workOrder = await this.workOrdersService.findAccessible(
+      workOrderId,
+      user,
+    );
+
+    const attachment = await this.attachmentRepository.findOne({
+      where: { id: attachmentId, workOrderId: workOrder.id },
+    });
+
+    if (!attachment) {
+      throw new NotFoundException('Attachment not found');
+    }
+
+    // storedName is generated by us (uuid + extension), so it cannot point outside the folder.
+    const filePath = join(this.uploadDir, attachment.storedName);
+
+    try {
+      await access(filePath);
+    } catch {
+      throw new NotFoundException('File not found');
+    }
+
+    return { filePath, mimeType: attachment.mimeType };
+  }
+
+  // ---------------------------------------------------------------------------
+
+  /** What clients see. storedName (the disk name) is deliberately left out. */
+  private toResponse(
+    attachment: Attachment,
+    uploader: Pick<User, 'id' | 'fullName'>,
+  ) {
+    return {
+      id: attachment.id,
+      workOrderId: attachment.workOrderId,
+      originalName: attachment.originalName,
+      mimeType: attachment.mimeType,
+      size: attachment.size,
+      category: attachment.category,
+      createdAt: attachment.createdAt,
+      uploadedBy: { id: uploader.id, fullName: uploader.fullName },
+    };
+  }
+
+  /** Display name only: no folders, at most 255 characters. */
+  private cleanOriginalName(name: string): string {
+    const lastPart = decodeFileName(name).split(/[\\/]/).pop() ?? '';
+
+    return lastPart.trim().slice(0, 255) || 'photo';
+  }
+}

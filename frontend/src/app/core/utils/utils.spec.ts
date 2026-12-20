@@ -96,3 +96,70 @@ describe('http-url helpers', () => {
     expect(isPublicRequest('https://evil.com/auth/login', api)).toBe(false);
   });
 });
+
+describe('parseApiError: friendly messages (S8-5)', () => {
+  const failure = (status: number, message: string, errors: string[] | null = null) =>
+    parseApiError(new HttpErrorResponse({ status, error: { message, errors } }));
+
+  it.each([
+    [500, 'Internal server error'],
+    [500, 'connect ECONNREFUSED 127.0.0.1:5432'],
+    [502, 'Bad Gateway'],
+    [503, 'Service Unavailable'],
+  ])('never shows what the server said about its own failure (%s "%s")', (status, message) => {
+    expect(failure(status, message).message).toBe(
+      'Something went wrong on our side. Please try again in a moment.',
+    );
+  });
+
+  it.each([
+    [401, 'Unauthorized', 'Your session has expired. Please sign in again.'],
+    [403, 'Forbidden resource', "You don't have permission to do this."],
+    [404, 'Not Found', "We couldn't find what you were looking for."],
+    [404, 'Cannot GET /api/nothing-here', "We couldn't find what you were looking for."],
+    [409, 'Conflict', 'This was just changed by someone else. Please refresh and try again.'],
+    [413, 'File too large', 'That file is too large. Photos can be up to 5 MB.'],
+    [429, 'Too Many Requests', 'Too many attempts. Please wait a moment and try again.'],
+    [400, 'Bad Request', 'Please check what you entered and try again.'],
+    [400, 'Validation failed (uuid is expected)', 'Please check what you entered and try again.'],
+    [
+      400,
+      "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      'Please check what you entered and try again.',
+    ],
+  ])('turns the technical text of a %s ("%s") into plain words', (status, message, expected) => {
+    expect(failure(status, message).message).toBe(expected);
+  });
+
+  it.each([
+    [401, 'Invalid email or password'],
+    [403, 'You do not have permission to access this resource'],
+    [404, 'Work order not found'],
+    [409, 'Email already registered'],
+    [400, 'Only jpeg, png and webp images are allowed'],
+    [400, 'from must not be after to'],
+    [400, 'Photos can only be added while the job is in progress'],
+  ])('keeps a message the API wrote for people (%s "%s")', (status, message) => {
+    expect(failure(status, message).message).toBe(message);
+  });
+
+  it('keeps the generic "Validation failed" because the details explain it', () => {
+    const info = failure(400, 'Validation failed', ['title must not be empty']);
+    expect(info.message).toBe('Validation failed');
+    expect(info.details).toEqual(['title must not be empty']);
+  });
+
+  it('uses the friendly text for the status when the body has no message at all', () => {
+    expect(parseApiError(new HttpErrorResponse({ status: 404, error: null })).message).toBe(
+      "We couldn't find what you were looking for.",
+    );
+    expect(parseApiError(new HttpErrorResponse({ status: 418, error: null })).message).toBe(
+      'Something went wrong. Please try again.',
+    );
+  });
+
+  it('keeps the status code so callers can still decide what to do', () => {
+    expect(failure(403, 'Forbidden resource').status).toBe(403);
+    expect(failure(500, 'Internal server error').status).toBe(500);
+  });
+});

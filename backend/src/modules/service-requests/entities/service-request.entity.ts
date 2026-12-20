@@ -19,6 +19,7 @@ import { RequestStatus } from '../enums/request-status.enum';
 @Index(['status', 'createdAt'])
 @Index(['customerId'])
 @Index(['priority'])
+@Index(['createdAt'])
 export class ServiceRequest {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

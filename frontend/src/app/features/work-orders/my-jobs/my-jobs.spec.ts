@@ -147,7 +147,7 @@ describe('MyJobs', () => {
   it('shows the backend message with a retry when loading fails', async () => {
     call().flush(errorEnvelope(500, 'Server down'), { status: 500, statusText: 'Server Error' });
     await settle();
-    expect($('.alert-error')?.textContent).toMatch(/server down/i);
+    expect($('.alert-error')?.textContent).toMatch(/something went wrong on our side/i);
 
     $<HTMLButtonElement>('.alert-error button')!.click();
     call().flush(page([job(1)]));

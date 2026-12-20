@@ -86,4 +86,53 @@ describe('WorkOrdersService', () => {
       });
     expect(message).toContain('only be added while the job is in progress');
   });
+
+  it("listAttachments() reads the job's photos", () => {
+    let photos: unknown;
+    service.listAttachments('w-1').subscribe((r) => (photos = r));
+    const req = http.expectOne(`${API}/work-orders/w-1/attachments`);
+    expect(req.request.method).toBe('GET');
+    req.flush(envelope([{ id: 'a-1' }]));
+    expect(photos).toEqual([{ id: 'a-1' }]);
+  });
+
+  it('uploadAttachment() POSTs multipart form data with the file and category', () => {
+    const file = new File(['pixels'], 'leak.png', { type: 'image/png' });
+    let photo: unknown;
+    service.uploadAttachment('w-1', file, 'after').subscribe((r) => (photo = r));
+    const req = http.expectOne(`${API}/work-orders/w-1/attachments`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeInstanceOf(FormData);
+    const body = req.request.body as FormData;
+    expect((body.get('file') as File).name).toBe('leak.png');
+    expect(body.get('category')).toBe('after');
+    expect(req.request.headers.has('Content-Type')).toBe(false);
+    req.flush(envelope({ id: 'a-1' }, 201));
+    expect(photo).toEqual({ id: 'a-1' });
+  });
+
+  it('attachmentBlob() downloads the image as a Blob', () => {
+    let blob: unknown;
+    service.attachmentBlob('w-1', 'a-1').subscribe((r) => (blob = r));
+    const req = http.expectOne(`${API}/work-orders/w-1/attachments/a-1/file`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob(['pixels'], { type: 'image/png' }));
+    expect(blob).toBeInstanceOf(Blob);
+  });
+
+  it('approve() POSTs /approve', () => {
+    service.approve('w-1').subscribe();
+    const req = http.expectOne(`${API}/work-orders/w-1/approve`);
+    expect(req.request.method).toBe('POST');
+    req.flush(envelope({ serviceRequest: { id: 'r-1', status: 'completed' }, workOrder: {} }));
+  });
+
+  it('reject() POSTs only the reason', () => {
+    service.reject('w-1', 'Photo missing').subscribe();
+    const req = http.expectOne(`${API}/work-orders/w-1/reject`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ reason: 'Photo missing' });
+    req.flush(envelope({ serviceRequest: { id: 'r-1', status: 'in_progress' }, workOrder: {} }));
+  });
 });

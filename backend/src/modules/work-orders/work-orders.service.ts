@@ -12,10 +12,12 @@ import { RequestStatus } from '../service-requests/enums/request-status.enum';
 import { User } from '../users/entities/user.entity';
 import { UserRole } from '../users/enums/user-role.enum';
 import { WorkOrder } from '../workflow/entities/work-order.entity';
+import { StatusHistoryService } from '../workflow/status-history.service';
 import { WorkflowService } from '../workflow/workflow.service';
 
 import { AddWorkLogDto } from './dto/add-work-log.dto';
 import { GetMyWorkOrdersQueryDto } from './dto/get-my-work-orders-query.dto';
+import { RejectWorkOrderDto } from './dto/reject-work-order.dto';
 import { SubmitReviewDto } from './dto/submit-review.dto';
 import { WorkLog } from './entities/work-log.entity';
 
@@ -45,6 +47,7 @@ export class WorkOrdersService {
 
     private readonly dataSource: DataSource,
     private readonly workflowService: WorkflowService,
+    private readonly statusHistoryService: StatusHistoryService,
   ) {}
 
   /** The signed-in technician's jobs, nearest appointment first. Never anyone else's. */
@@ -88,7 +91,13 @@ export class WorkOrdersService {
     const workOrder = await this.findAccessible(id, user);
     const logs = await this.findLogs(workOrder.id);
 
-    return Object.assign(workOrder, { logs });
+    // Only while the job is back In Progress is the last rejection still relevant.
+    const lastRejection =
+      workOrder.serviceRequest.status === RequestStatus.IN_PROGRESS
+        ? await this.findLastRejection(workOrder.serviceRequestId)
+        : null;
+
+    return Object.assign(workOrder, { logs, lastRejection });
   }
 
   async findLogsFor(id: string, user: User) {
@@ -187,9 +196,48 @@ export class WorkOrdersService {
     });
   }
 
+  /** Pending Review -> Completed. Supervisor or admin. */
+  async approve(id: string, user: User) {
+    return this.dataSource.transaction(async (manager) => {
+      const { workOrder, request } = await this.lockForStaff(manager, id);
+
+      const serviceRequest = await this.workflowService.changeStatus(
+        manager,
+        request,
+        RequestStatus.COMPLETED,
+        user,
+      );
+
+      workOrder.completedAt = new Date();
+      workOrder.approvedById = user.id;
+      const savedWorkOrder = await manager.save(WorkOrder, workOrder);
+
+      return { serviceRequest, workOrder: savedWorkOrder };
+    });
+  }
+
+  /** Pending Review -> In Progress, with a reason the technician will see. Supervisor or admin. */
+  async reject(id: string, dto: RejectWorkOrderDto, user: User) {
+    return this.dataSource.transaction(async (manager) => {
+      const { workOrder, request } = await this.lockForStaff(manager, id);
+
+      // WorkflowService enforces the reason and writes it to the status history.
+      const serviceRequest = await this.workflowService.changeStatus(
+        manager,
+        request,
+        RequestStatus.IN_PROGRESS,
+        user,
+        dto.reason,
+      );
+
+      return { serviceRequest, workOrder };
+    });
+  }
+
   // ---------------------------------------------------------------------------
 
-  private async findAccessible(id: string, user: User): Promise<WorkOrder> {
+  /** Loads a work order the user may see (404 otherwise). Also used by the attachments module. */
+  async findAccessible(id: string, user: User): Promise<WorkOrder> {
     const queryBuilder = this.workOrderRepository
       .createQueryBuilder('workOrder')
       .innerJoin('workOrder.serviceRequest', 'serviceRequest')
@@ -230,6 +278,32 @@ export class WorkOrdersService {
     return workOrder;
   }
 
+  private async findLastRejection(serviceRequestId: string) {
+    const history = await this.statusHistoryService.findByEntity(
+      'service_request',
+      serviceRequestId,
+    );
+
+    // Newest first, so the first match is the latest rejection.
+    const rejection = history.find(
+      (item) =>
+        item.oldStatus === RequestStatus.PENDING_REVIEW &&
+        item.newStatus === RequestStatus.IN_PROGRESS,
+    );
+
+    if (!rejection) {
+      return null;
+    }
+
+    return {
+      reason: rejection.reason,
+      rejectedAt: rejection.createdAt,
+      rejectedBy: rejection.changedBy
+        ? { id: rejection.changedBy.id, fullName: rejection.changedBy.fullName }
+        : null,
+    };
+  }
+
   private findLogs(workOrderId: string) {
     return this.workLogRepository
       .createQueryBuilder('log')
@@ -246,7 +320,7 @@ export class WorkOrdersService {
    * this technician. Lock order (request first) matches reassign, so the two can't deadlock.
    * A job that isn't theirs - or doesn't exist - is a 404.
    */
-  private async lockForTechnician(
+  async lockForTechnician(
     manager: EntityManager,
     id: string,
     user: User,
@@ -273,6 +347,38 @@ export class WorkOrdersService {
     });
 
     if (!workOrder || workOrder.technicianId !== user.id) {
+      throw new NotFoundException('Work order not found');
+    }
+
+    return { workOrder, request };
+  }
+
+  /** Same locking as lockForTechnician, for supervisors/admins acting on any job. */
+  private async lockForStaff(
+    manager: EntityManager,
+    id: string,
+  ): Promise<{ workOrder: WorkOrder; request: ServiceRequest }> {
+    const found = await manager.findOne(WorkOrder, { where: { id } });
+
+    if (!found) {
+      throw new NotFoundException('Work order not found');
+    }
+
+    const request = await manager.findOne(ServiceRequest, {
+      where: { id: found.serviceRequestId },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (!request) {
+      throw new NotFoundException('Service request not found');
+    }
+
+    const workOrder = await manager.findOne(WorkOrder, {
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (!workOrder) {
       throw new NotFoundException('Work order not found');
     }
 

@@ -82,7 +82,33 @@ dd {
   font-weight: 600;
 }
 
+.rejection {
+  display: grid;
+  gap: 0.375rem;
+  padding: 1rem;
+  background: var(--danger-tint);
+  border: 1px solid var(--danger);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+}
+
+.rejection p {
+  margin: 0;
+}
+
+.review-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.review-actions .btn {
+  width: 100%;
+}
+
 .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   color: var(--petrol);
 }
 
@@ -157,5 +183,14 @@ dd {
   .summary-form .btn {
     width: auto;
     justify-self: start;
+  }
+
+  .review-actions {
+    grid-auto-flow: column;
+    justify-content: start;
+  }
+
+  .review-actions .btn {
+    width: auto;
   }
 }

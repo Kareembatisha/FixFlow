@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToOne,
@@ -12,6 +13,7 @@ import {
 import { ServiceRequest } from '../../service-requests/entities/service-request.entity';
 import { User } from '../../users/entities/user.entity';
 
+@Index(['technicianId'])
 @Entity('work_orders')
 export class WorkOrder {
   @PrimaryGeneratedColumn('uuid')

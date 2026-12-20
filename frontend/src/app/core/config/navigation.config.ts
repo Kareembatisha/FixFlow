@@ -32,9 +32,8 @@ export const ROLE_HOME: Record<UserRole, string> = {
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'My requests', path: '/my-requests', roles: ['customer'] },
   { label: 'My jobs', path: '/my-jobs', roles: ['technician'] },
-  { label: 'Dashboard', path: '/dashboard', roles: ['admin'] },
+  { label: 'Dashboard', path: '/dashboard', roles: ['supervisor', 'admin'] },
   { label: 'Requests', path: '/requests', roles: ['supervisor', 'admin'] },
-  { label: 'Team overview', path: '/team', roles: ['supervisor'] },
   { label: 'Users', path: '/users', roles: ['admin'] },
   { label: 'Profile', path: '/profile', roles: ALL_ROLES },
 ];

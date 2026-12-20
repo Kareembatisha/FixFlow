@@ -166,7 +166,7 @@ describe('RequestDetails', () => {
       .flush(errorEnvelope(500, 'Server down'), { status: 500, statusText: 'Server Error' });
     flushHistory();
     await settle();
-    expect($('.alert-error')?.textContent).toMatch(/server down/i);
+    expect($('.alert-error')?.textContent).toMatch(/something went wrong on our side/i);
 
     $<HTMLButtonElement>('.alert-error button')!.click();
     ctrl.expectOne(`${API}/service-requests/r-1`).flush(envelope(REQUEST));

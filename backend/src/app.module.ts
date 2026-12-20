@@ -11,6 +11,8 @@ import { AuthModule } from './modules/auth/auth.module';
 import { ServiceTypesModule } from './modules/service-types/service-types.module';
 import { ServiceRequestsModule } from './modules/service-requests/service-requests.module';
 import { WorkOrdersModule } from './modules/work-orders/work-orders.module';
+import { AttachmentsModule } from './modules/attachments/attachments.module';
+import { ReportsModule } from './modules/reports/reports.module';
 
 @Module({
   imports: [
@@ -45,6 +47,8 @@ import { WorkOrdersModule } from './modules/work-orders/work-orders.module';
     ServiceTypesModule,
     ServiceRequestsModule,
     WorkOrdersModule,
+    AttachmentsModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

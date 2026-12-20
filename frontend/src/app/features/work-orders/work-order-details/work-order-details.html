@@ -20,6 +20,19 @@
       <app-status-badge [status]="req?.status" />
     </header>
 
+    @if (job.lastRejection; as rejection) {
+      <section class="rejection" aria-labelledby="rejection-title">
+        <h2 id="rejection-title">Sent back for changes</h2>
+        <p class="multiline">{{ rejection.reason }}</p>
+        <p class="muted">
+          {{ rejection.rejectedBy?.fullName ?? 'A supervisor' }} &middot;
+          <time [attr.datetime]="rejection.rejectedAt">{{
+            formatDate(rejection.rejectedAt, true)
+          }}</time>
+        </p>
+      </section>
+    }
+
     @if (canStart()) {
       <div class="start card">
         <p>This job is assigned to you. Start it when you arrive to begin adding notes.</p>
@@ -129,6 +142,13 @@
       }
     </section>
 
+    @if (showPhotos()) {
+      <section class="card" aria-labelledby="photos-title">
+        <h2 id="photos-title">Photos</h2>
+        <app-work-order-photos [workOrderId]="job.id" [canUpload]="canWork()" />
+      </section>
+    }
+
     @if (canWork()) {
       <section class="card" aria-labelledby="summary-title">
         <h2 id="summary-title">Finish the job</h2>
@@ -157,7 +177,64 @@
         @if (job.submittedAt) {
           <p class="muted">Sent for review {{ formatDate(job.submittedAt, true) }}</p>
         }
+        @if (job.completedAt) {
+          <p class="muted">Approved {{ formatDate(job.completedAt, true) }}</p>
+        }
       </section>
+    }
+
+    @if (canReview()) {
+      <section class="card review" aria-labelledby="review-title">
+        <h2 id="review-title">Review</h2>
+        <p class="muted">
+          Check the summary and the photos, then approve the work or send it back to the technician.
+        </p>
+        <div class="review-actions">
+          <button type="button" class="btn btn-outline" (click)="rejecting.set(true)">
+            Reject
+          </button>
+          <button type="button" class="btn btn-primary" (click)="confirmingApprove.set(true)">
+            Approve
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (confirmingApprove()) {
+      <app-modal heading="Approve the work?" [locked]="approving()" (dismissed)="closeApprove()">
+        <div class="modal-form">
+          <p class="lead">{{ req?.code }} will be marked Completed. This can't be undone.</p>
+          @if (approveServerError(); as err) {
+            <div class="alert alert-error" role="alert">{{ err.message }}</div>
+          }
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="btn btn-outline"
+              [disabled]="approving()"
+              (click)="closeApprove()"
+            >
+              Keep reviewing
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="approving()"
+              (click)="confirmApprove()"
+            >
+              {{ approving() ? 'Approving…' : 'Approve' }}
+            </button>
+          </div>
+        </div>
+      </app-modal>
+    }
+
+    @if (rejecting()) {
+      <app-reject-dialog
+        [workOrderId]="job.id"
+        [requestCode]="req?.code ?? ''"
+        (closed)="onRejectClosed($event)"
+      />
     }
 
     @if (confirmingSubmit()) {

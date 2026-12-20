@@ -199,7 +199,7 @@ describe('workflow dialogs', () => {
         .expectOne(`${API}/users/technicians`)
         .flush(errorEnvelope(500, 'Server down'), { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
-      expect(el.querySelector('.alert-error')?.textContent).toMatch(/server down/i);
+      expect(el.querySelector('.alert-error')?.textContent).toMatch(/something went wrong on our side/i);
 
       el.querySelector<HTMLButtonElement>('.alert-error button')!.click();
       ctrl.expectOne(`${API}/users/technicians`).flush(envelope(technicians));
