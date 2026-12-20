@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>FixFlow ERD</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;padding:24px;font-family:system-ui,sans-serif;background:#fff}h1{font-size:20px}.mermaid{overflow:auto}</style>
+</head><body><h1>FixFlow - Database ERD</h1>
+<pre class="mermaid">
+erDiagram
+    USERS ||--o{ SERVICE_REQUESTS : "creates (customer)"
+    USERS ||--o{ SERVICE_REQUESTS : "reviews (reviewedBy)"
+    SERVICE_TYPES ||--o{ SERVICE_REQUESTS : "classifies"
+    SERVICE_REQUESTS ||--o| WORK_ORDERS : "is executed by"
+    USERS ||--o{ WORK_ORDERS : "works on (technician)"
+    USERS ||--o{ WORK_ORDERS : "assigns (assignedBy)"
+    USERS ||--o{ WORK_ORDERS : "approves (approvedBy)"
+    WORK_ORDERS ||--o{ WORK_LOGS : "has notes"
+    WORK_ORDERS ||--o{ ATTACHMENTS : "has photos"
+    USERS ||--o{ WORK_LOGS : "writes"
+    USERS ||--o{ ATTACHMENTS : "uploads"
+    SERVICE_REQUESTS ||--o{ STATUS_HISTORY : "timeline (entityId)"
+    USERS ||--o{ STATUS_HISTORY : "changed by"
+
+    USERS {
+        uuid id PK
+        varchar fullName
+        varchar email UK
+        varchar passwordHash "bcrypt, never returned"
+        varchar phone
+        enum role "customer | technician | supervisor | admin"
+        boolean isActive
+        timestamp createdAt
+        timestamp updatedAt
+    }
+    SERVICE_TYPES {
+        uuid id PK
+        varchar name
+        text description
+        boolean isActive
+    }
+    SERVICE_REQUESTS {
+        uuid id PK
+        varchar code "readable number from a DB sequence"
+        uuid customerId FK
+        uuid serviceTypeId FK
+        varchar title
+        text description
+        varchar address
+        varchar contactPhone
+        enum priority "low | medium | high | urgent"
+        enum status "new .. completed | cancelled"
+        timestamp preferredDate
+        uuid reviewedById FK
+        timestamp reviewedAt
+        text cancelReason
+        timestamp createdAt
+    }
+    WORK_ORDERS {
+        uuid id PK
+        uuid serviceRequestId FK "one work order per request"
+        uuid technicianId FK
+        uuid assignedById FK
+        timestamp scheduledAt
+        timestamp startedAt
+        timestamp submittedAt
+        timestamp completedAt
+        text summary
+        uuid approvedById FK
+    }
+    WORK_LOGS {
+        uuid id PK
+        uuid workOrderId FK
+        uuid authorId FK
+        text note
+        timestamp createdAt
+    }
+    ATTACHMENTS {
+        uuid id PK
+        uuid workOrderId FK
+        uuid uploadedById FK
+        varchar originalName
+        varchar storedName "UUID on disk, never sent to the client"
+        varchar mimeType
+        int size
+        enum category "before | after | other"
+    }
+    STATUS_HISTORY {
+        uuid id PK
+        varchar entityType
+        uuid entityId
+        enum oldStatus "null for the first row"
+        enum newStatus
+        uuid changedById FK
+        text reason
+        timestamp createdAt
+    }
+
+</pre>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({startOnLoad:true,theme:'default',er:{useMaxWidth:false}});
+</script></body></html>
