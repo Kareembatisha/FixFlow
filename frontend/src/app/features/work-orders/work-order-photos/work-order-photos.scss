@@ -1,7 +1,7 @@
 /* Mobile-first: the base styles are the phone layout (375px); wider screens only add room. */
 :host {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 p {
@@ -13,16 +13,14 @@ p {
   color: var(--muted);
 }
 
-.hint {
-  font-size: 0.875rem;
-}
-
+/* Upload area: a dashed drop-zone look, so it reads as "put a photo here". */
 .upload {
   display: grid;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background: var(--paper);
-  border-radius: var(--radius);
+  gap: 0.875rem;
+  padding: 1rem;
+  background: var(--surface-2);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
 }
 
 .preview {
@@ -42,7 +40,7 @@ p {
 
 .preview figcaption {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
 
@@ -58,7 +56,7 @@ p {
 .gallery {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -66,7 +64,7 @@ p {
 
 .photo {
   display: grid;
-  gap: 0.375rem;
+  gap: 0.5rem;
   align-content: start;
 }
 
@@ -74,16 +72,25 @@ p {
   display: grid;
   place-items: center;
   gap: 0.5rem;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 3;
   padding: 0;
   overflow: hidden;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 button.thumb {
-  cursor: pointer;
+  cursor: zoom-in;
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+button.thumb:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
 .thumb img {
@@ -103,17 +110,17 @@ button.thumb {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.5rem;
   color: var(--muted);
   font-size: 0.8125rem;
 }
 
 .chip {
-  padding: 0.125rem 0.5rem;
-  color: var(--petrol);
-  font-weight: 600;
-  background: var(--paper);
-  border: 1px solid var(--line);
+  padding: 0.125rem 0.625rem;
+  color: var(--petrol-deep);
+  font-weight: 650;
+  background: var(--petrol-tint);
+  border: 1px solid #c3e1e6;
   border-radius: 999px;
 }
 
@@ -122,15 +129,12 @@ button.thumb {
   width: 100%;
   max-height: 70vh;
   object-fit: contain;
-}
-
-.retry {
-  margin-left: 0.75rem;
+  border-radius: var(--radius);
 }
 
 @media (min-width: 640px) {
   .gallery {
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   }
 
   .upload-actions {
@@ -147,17 +151,23 @@ button.thumb {
 input[type='file'] {
   width: 100%;
   font: inherit;
+  color: var(--muted);
 }
 
 input[type='file']::file-selector-button {
-  min-height: 2.75rem;
-  margin-right: 0.75rem;
+  min-height: 2.5rem;
+  margin-right: 0.875rem;
   padding: 0 1rem;
-  color: var(--petrol);
+  color: var(--ink);
   font: inherit;
   font-weight: 600;
   background: var(--surface);
-  border: 1px solid var(--petrol);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
+}
+
+input[type='file']::file-selector-button:hover {
+  background: var(--surface-2);
 }

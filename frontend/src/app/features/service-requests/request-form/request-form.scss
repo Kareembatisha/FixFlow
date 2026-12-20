@@ -1,36 +1,28 @@
 .page {
   display: grid;
-  gap: 1rem;
-  max-width: 40rem;
+  gap: 1.25rem;
+  max-width: 42rem;
 }
 
-.lead,
-.hint,
-.optional {
-  color: var(--muted);
+.lead {
+  margin-top: -0.75rem;
 }
 
+/* The form is one card, so the page reads as "a thing to fill in". */
 form {
   display: grid;
   gap: 1.25rem;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-}
-
-.retry {
-  margin-left: 0.75rem;
-  min-height: 2rem;
-  padding: 0.125rem 0.75rem;
-}
-
-.back {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem; /* a comfortable tap target */
-  color: var(--petrol);
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
 }

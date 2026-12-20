@@ -1,16 +1,8 @@
 /* Mobile-first: the base styles are the phone layout (375px); wider screens only add room. */
 .page {
   display: grid;
-  gap: 1rem;
-  max-width: 44rem;
-}
-
-.back {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem; /* a comfortable tap target */
-  color: var(--petrol);
+  gap: 1.25rem;
+  max-width: 52rem;
 }
 
 .header {
@@ -21,17 +13,24 @@
   gap: 0.5rem;
 }
 
-.card {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+.header h1 {
+  font-variant-numeric: tabular-nums;
 }
 
+.card {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* "Start job": the one thing to do next, so it gets the accent. */
 .start {
-  border-left: 4px solid var(--signal);
+  background: linear-gradient(90deg, #fff8e1, #fff 60%);
+  border-color: #f6e1a3;
 }
 
 .start p,
@@ -41,13 +40,13 @@
 
 h2 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   overflow-wrap: anywhere;
 }
 
 .facts {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.75rem;
   margin: 0;
 }
 
@@ -58,7 +57,8 @@ h2 {
 
 dt {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 dd {
@@ -66,34 +66,49 @@ dd {
   overflow-wrap: anywhere;
 }
 
-.multiline {
-  white-space: pre-wrap;
-}
-
-.muted {
-  color: var(--muted);
-}
-
 .tel {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  color: var(--petrol);
+  min-height: 2rem;
+  font-weight: 650;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 2.25rem;
   font-weight: 600;
 }
 
+/* A rejected job: loud enough that it can't be missed. */
 .rejection {
   display: grid;
   gap: 0.375rem;
-  padding: 1rem;
+  padding: 1rem 1.25rem;
+  color: #5c1410;
   background: var(--danger-tint);
-  border: 1px solid var(--danger);
-  border-left-width: 4px;
-  border-radius: var(--radius);
+  border: 1px solid #f2c4c0;
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius-lg);
+}
+
+.rejection h2 {
+  color: #8a1c16;
 }
 
 .rejection p {
   margin: 0;
+}
+
+.rejection .muted {
+  color: #8a4a45;
+  font-size: 0.875rem;
+}
+
+.review {
+  border-color: #b9dde2;
+  background: linear-gradient(180deg, #fff, var(--petrol-tint));
 }
 
 .review-actions {
@@ -103,13 +118,6 @@ dd {
 
 .review-actions .btn {
   width: 100%;
-}
-
-.link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--petrol);
 }
 
 .note-form,
@@ -127,15 +135,16 @@ dd {
 
 .logs {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.625rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .log {
-  padding: 0.625rem 0.75rem;
-  background: var(--paper);
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
 }
 
@@ -147,35 +156,22 @@ dd {
 .log-meta {
   margin-top: 0.25rem;
   color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.hint {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.state {
-  padding: 1.5rem 1rem;
-  color: var(--muted);
-  text-align: center;
-  background: var(--surface);
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-}
-
-.retry {
-  margin-left: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 @media (min-width: 640px) {
   .facts div {
-    grid-template-columns: 8rem 1fr;
-    gap: 0.5rem;
+    grid-template-columns: 9rem 1fr;
+    gap: 0.75rem;
   }
 
   dt {
-    font-size: 1rem;
+    padding-top: 0.125rem;
+  }
+
+  .start {
+    grid-template-columns: 1fr auto;
+    align-items: center;
   }
 
   .start .btn,

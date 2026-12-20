@@ -1,7 +1,7 @@
 .page {
   display: grid;
-  gap: 1rem;
-  max-width: 64rem;
+  gap: 1.25rem;
+  max-width: 72rem;
 }
 
 .header {
@@ -12,83 +12,109 @@
   gap: 0.75rem;
 }
 
+/* Filter bar: one card, fields side by side. */
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.filters .field > label {
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.filters .field select {
+  min-width: 11rem;
 }
 
 .grow {
   flex: 1 1 16rem;
 }
 
-.state {
-  padding: 1.5rem;
-  color: var(--muted);
-  text-align: center;
-  background: var(--surface);
-  border: 1px dashed #8a9a9f;
-  border-radius: var(--radius);
+td a {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
 }
 
-.empty {
-  display: grid;
-  justify-items: center;
-  gap: 0.75rem;
-}
-
-.summary {
-  color: var(--muted);
-}
-
-.table-wrap {
-  overflow-x: auto;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.table-wrap.busy {
-  opacity: 0.6;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 0.625rem 0.875rem;
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--line);
-}
-
-th {
-  font-size: 0.875rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-tbody tr:last-child td {
-  border-bottom: 0;
+td a:hover {
+  text-decoration: underline;
 }
 
 .title {
   min-width: 10rem;
+  font-weight: 550;
   overflow-wrap: anywhere;
 }
 
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-}
+/* Phone: every row becomes a small card, so nothing needs sideways scrolling. */
+@media (max-width: 640px) {
+  .table-wrap {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
 
-.retry {
-  margin-left: 0.75rem;
-  min-height: 2rem;
-  padding: 0.125rem 0.75rem;
+  table,
+  tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tbody tr {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 0.25rem 0.75rem;
+    padding: 0.875rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  td {
+    display: contents;
+  }
+
+  td::before {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  td:nth-child(1)::before {
+    content: 'Code';
+  }
+
+  td:nth-child(2)::before {
+    content: 'Title';
+  }
+
+  td:nth-child(3)::before {
+    content: 'Service';
+  }
+
+  td:nth-child(4)::before {
+    content: 'Priority';
+  }
+
+  td:nth-child(5)::before {
+    content: 'Status';
+  }
+
+  td:nth-child(6)::before {
+    content: 'Created';
+  }
 }

@@ -1,10 +1,10 @@
 .toasts {
   position: fixed;
-  right: 1rem;
-  bottom: 1rem;
+  right: 1.25rem;
+  bottom: 1.25rem;
   z-index: 1000;
   display: grid;
-  gap: 0.5rem;
+  gap: 0.625rem;
   width: min(24rem, calc(100vw - 2rem));
   pointer-events: none;
 }
@@ -12,34 +12,58 @@
 .toast {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  gap: 0.75rem;
+  padding: 0.875rem 0.75rem 0.875rem 1rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--petrol);
-  border-radius: var(--radius);
-  box-shadow: 0 6px 20px rgba(20, 35, 43, 0.18);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   font-size: 0.9375rem;
+  animation: toast-in 0.2s ease-out;
   /* Taps go through the message to whatever is underneath; only the close button is tappable. */
   pointer-events: none;
 }
 
-.toast-success {
-  border-left-color: var(--success);
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
 }
 
-.toast-error {
-  border-left-color: var(--danger);
+/* Colored dot on the left says "good / bad / neutral" before the text is read. */
+.toast::before {
+  content: '';
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: 0.4375rem;
+  background: var(--petrol);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--petrol-tint);
+}
+
+.toast-success::before {
+  background: var(--success);
+  box-shadow: 0 0 0 4px var(--success-tint);
+}
+
+.toast-error::before {
+  background: var(--danger);
+  box-shadow: 0 0 0 4px var(--danger-tint);
 }
 
 .body {
   flex: 1;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 ul {
   margin: 0.25rem 0 0;
   padding-left: 1.125rem;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 .close {
@@ -55,6 +79,11 @@ ul {
   border-radius: var(--radius);
   cursor: pointer;
   pointer-events: auto;
+}
+
+.close:hover {
+  color: var(--ink);
+  background: var(--paper);
 }
 
 /* On a phone, notifications sit under the navbar so they never cover the buttons at the bottom. */

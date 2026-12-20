@@ -3,56 +3,83 @@
 }
 
 .badge {
-  display: inline-block;
-  padding: 0.125rem 0.625rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.1875rem 0.625rem 0.1875rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 650;
   line-height: 1.5;
   white-space: nowrap;
   color: var(--badge-ink);
   background: var(--badge-bg);
-  border: 1px solid var(--badge-ink);
+  border: 1px solid var(--badge-line);
   border-radius: 999px;
 }
 
+/* The dot is reinforcement; the text label always carries the meaning. */
+.badge::before {
+  content: '';
+  width: 0.4375rem;
+  height: 0.4375rem;
+  background: var(--badge-dot);
+  border-radius: 50%;
+}
+
 .status-new {
-  --badge-ink: #0a3f48;
-  --badge-bg: #e3f0f1;
+  --badge-ink: #0a4d58;
+  --badge-bg: #e5f3f5;
+  --badge-line: #c3e1e6;
+  --badge-dot: #1593ad;
 }
 
 .status-reviewed {
   --badge-ink: #2b3585;
-  --badge-bg: #e8eaf6;
+  --badge-bg: #eceefa;
+  --badge-line: #d2d7f2;
+  --badge-dot: #4f5fd1;
 }
 
 .status-assigned {
   --badge-ink: #4a2b8a;
-  --badge-bg: #ede7f6;
+  --badge-bg: #f0eafa;
+  --badge-line: #ddd0f2;
+  --badge-dot: #8a5bd6;
 }
 
 .status-in_progress {
   --badge-ink: #6b4a00;
-  --badge-bg: #fff4d6;
+  --badge-bg: #fff5d9;
+  --badge-line: #f6e1a3;
+  --badge-dot: #f5b301;
 }
 
 .status-pending_review {
-  --badge-ink: #7a3200;
-  --badge-bg: #fde8d6;
+  --badge-ink: #8a3a00;
+  --badge-bg: #feeadb;
+  --badge-line: #f7cfae;
+  --badge-dot: #ee7a1c;
 }
 
 .status-completed {
-  --badge-ink: #0f4527;
-  --badge-bg: #e6f4ea;
+  --badge-ink: #0f5a33;
+  --badge-bg: #e5f5ec;
+  --badge-line: #bde3cc;
+  --badge-dot: #16a05f;
 }
 
 .status-cancelled {
-  --badge-ink: #3d4a50;
-  --badge-bg: #eceff0;
+  --badge-ink: #4b5a63;
+  --badge-bg: #eef1f3;
+  --badge-line: #dbe1e5;
+  --badge-dot: #8795a0;
 }
 
 .status-unknown {
-  --badge-ink: #3d4a50;
+  --badge-ink: #4b5a63;
   --badge-bg: #ffffff;
+  --badge-line: #c6cfd7;
+  --badge-dot: #8795a0;
 
   border-style: dashed;
 }
