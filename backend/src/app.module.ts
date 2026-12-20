@@ -37,6 +37,12 @@ import { ReportsModule } from './modules/reports/reports.module';
         password: configService.getOrThrow<string>('database.password'),
         database: configService.getOrThrow<string>('database.database'),
 
+        // Managed hosts such as Neon or Render require SSL: set DB_SSL=true there.
+        ssl:
+          configService.get<string>('DB_SSL') === 'true'
+            ? { rejectUnauthorized: false }
+            : false,
+
         autoLoadEntities: true,
         synchronize: false,
       }),

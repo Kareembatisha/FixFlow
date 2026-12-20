@@ -7,3 +7,4 @@ coverage/
 .uploads/
 # Archives
 *.zip
+!.env.test.example

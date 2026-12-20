@@ -22,6 +22,9 @@ export const envValidationSchema = Joi.object({
 
   DB_DATABASE: Joi.string().required(),
 
+  // Set to "true" for hosted databases that require SSL (Neon, Render, Supabase...)
+  DB_SSL: Joi.string().valid('true', 'false').optional(),
+
   CORS_ORIGINS: Joi.string().optional().allow(''),
 
   // Folder for uploaded job photos (relative to where the server starts)
